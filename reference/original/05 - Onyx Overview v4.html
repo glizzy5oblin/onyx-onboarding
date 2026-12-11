@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Onyx — Overview</title>
+<meta name="viewport" content="width=1280" />
+<style>
+  :root{
+    --bg-0:#06070a;--bg-1:#0b0d12;--bg-2:#10131a;--bg-3:#161a23;--bg-4:#1c2230;
+    --line-1:#1f2532;--line-2:#2a3142;--line-3:#3a4256;
+    --ink-0:#f4f5f7;--ink-1:#cdd1db;--ink-2:#8c92a3;--ink-3:#5a6071;--ink-4:#3c4154;
+    --gold-1:#e9c97a;--gold-2:#c9a961;--gold-3:#8f7838;
+    --teal:#7adfd0;--green:#7ee0a1;--amber:#f0b86c;--red:#f08a8a;--violet:#b8a6f0;
+    --shadow-1:0 1px 0 rgba(255,255,255,.04) inset, 0 0 0 1px rgba(255,255,255,.02), 0 18px 40px -20px rgba(0,0,0,.9);
+    --shadow-2:0 1px 0 rgba(255,255,255,.06) inset, 0 0 0 1px rgba(255,255,255,.03), 0 30px 60px -28px rgba(0,0,0,.95);
+    --mono:"JetBrains Mono","SF Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace;
+    --sans:"Inter","SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+    --serif:"Iowan Old Style","Charter","Georgia",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--sans);color:var(--ink-1);
+    background:
+      radial-gradient(1200px 600px at 20% -10%, rgba(201,169,97,.06), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(122,223,208,.04), transparent 60%),
+      linear-gradient(180deg,#050608 0%,#0a0c11 40%,#06080b 100%);
+    min-height:100vh;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  .page{max-width:1240px;margin:0 auto;padding:36px 36px 56px}
+
+  .window{
+    background:linear-gradient(180deg,#0d1118 0%,#0a0d13 100%);
+    border:1px solid var(--line-2);border-radius:14px;
+    box-shadow:var(--shadow-2);overflow:hidden;
+  }
+  .titlebar{
+    display:flex;align-items:center;gap:14px;padding:11px 16px;
+    background:linear-gradient(180deg,#11151d,#0a0d13);
+    border-bottom:1px solid var(--line-1);
+    font-family:var(--mono);font-size:11.5px;color:var(--ink-2);letter-spacing:.06em;
+  }
+  .titlebar .doc{color:var(--ink-3)}
+  .titlebar .doc b{color:var(--gold-1);font-weight:600}
+  .titlebar .right{margin-left:auto;color:var(--ink-3)}
+
+  /* Hero */
+  .hero{
+    padding:40px 40px 32px;border-bottom:1px solid var(--line-1);
+    background:
+      radial-gradient(800px 240px at 0% 0%, rgba(201,169,97,.10), transparent 60%),
+      radial-gradient(600px 220px at 100% 0%, rgba(122,223,208,.06), transparent 60%);
+  }
+  .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .brand h1{
+    margin:0;font-weight:700;letter-spacing:.18em;font-size:54px;
+    background:linear-gradient(180deg,#f7eecb 0%,#c9a961 55%,#8f7838 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 1px 0 rgba(255,255,255,.05);
+  }
+  .brand .for{
+    font-family:var(--mono);font-size:11px;color:var(--ink-3);
+    letter-spacing:.18em;text-transform:uppercase;
+    border:1px solid var(--line-2);border-radius:999px;padding:5px 11px;
+  }
+  .tagline{
+    margin:18px 0 0;font-size:24px;line-height:1.4;color:var(--ink-0);
+    font-weight:500;max-width:1000px;letter-spacing:-.005em;
+  }
+  .tagline em{font-style:normal;color:var(--gold-1)}
+  .trust-strip{
+    margin-top:22px;display:flex;flex-wrap:wrap;gap:8px;
+  }
+  .pill{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-1);border:1px solid var(--line-3);
+    padding:6px 11px;border-radius:999px;
+    background:linear-gradient(180deg,#141925,#0b0e15);
+  }
+  .pill.gold{color:var(--gold-1);border-color:#3b3624;background:linear-gradient(180deg,#1a1812,#0d0c08)}
+  .pill.green{color:var(--green);border-color:#1f3a2a;background:linear-gradient(180deg,#0f1a14,#08110c)}
+  .pill.teal{color:var(--teal);border-color:#1d3a36;background:linear-gradient(180deg,#0d1a18,#08110f)}
+  .pill.amber{color:var(--amber);border-color:#3a2e1c;background:linear-gradient(180deg,#1a1610,#110d07)}
+  .pill.violet{color:var(--violet);border-color:#2f2a47;background:linear-gradient(180deg,#15131f,#0c0a14)}
+
+  .body{padding:30px 30px 34px}
+
+  /* Section labels */
+  .row-label{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;
+    color:var(--ink-3);text-transform:uppercase;margin:22px 8px 14px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .row-label .num{color:var(--gold-2);border:1px solid var(--line-3);padding:2px 6px;border-radius:4px;font-size:10px}
+  .row-label .bar{flex:1;height:1px;background:linear-gradient(90deg,var(--line-2),transparent)}
+  .row-label.first{margin-top:6px}
+
+  /* WHAT IT IS — single block */
+  .callout{
+    border:1px solid var(--line-2);border-radius:14px;
+    padding:18px 22px 18px 26px;
+    background:
+      linear-gradient(90deg, rgba(201,169,97,.08), rgba(201,169,97,0) 50%),
+      linear-gradient(180deg,#10131a,#0a0d13);
+    box-shadow:var(--shadow-1);
+    position:relative;
+  }
+  .callout::before{
+    content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;
+    background:linear-gradient(180deg,#e9c97a,#8f7838);border-radius:0 3px 3px 0;
+  }
+  .callout p{margin:0;font-size:15px;color:var(--ink-1);line-height:1.6;max-width:960px}
+  .callout p b{color:var(--ink-0);font-weight:600}
+  .callout p .gold{color:var(--gold-1);font-weight:500}
+
+  /* Generic 4-card grid */
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+
+  .card{
+    border:1px solid var(--line-2);border-radius:12px;
+    background:linear-gradient(180deg,#11151d,#0a0d13);
+    padding:14px 16px 14px;box-shadow:var(--shadow-1);position:relative;min-height:148px;
+  }
+  .card::after{
+    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.05), transparent 30%);
+    mix-blend-mode:screen;opacity:.5;
+  }
+  .card .lbl{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;
+    color:var(--ink-3);text-transform:uppercase;margin-bottom:6px;
+  }
+  .card .lbl b{color:var(--gold-1);font-weight:600}
+  .card h3{margin:0 0 7px;font-size:15px;color:var(--ink-0);font-weight:600;letter-spacing:-.005em}
+  .card p{margin:0;font-size:13px;color:var(--ink-1);line-height:1.55}
+
+  /* THE WORKFLOW — large emphasized block */
+  .workflow{
+    margin-top:14px;
+    border:1px solid var(--line-3);border-radius:16px;
+    padding:28px 30px;
+    background:
+      radial-gradient(700px 240px at 0% 0%, rgba(201,169,97,.10), transparent 60%),
+      radial-gradient(700px 240px at 100% 100%, rgba(201,169,97,.06), transparent 60%),
+      linear-gradient(180deg,#10131a,#0a0d13);
+    box-shadow:var(--shadow-2);
+    text-align:center;
+  }
+  .workflow .label{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--gold-2);
+    text-transform:uppercase;margin-bottom:10px;
+  }
+  .workflow h2{
+    margin:0 0 12px;font-family:var(--serif);font-size:36px;line-height:1.15;
+    color:var(--ink-0);font-weight:600;letter-spacing:-.01em;
+  }
+  .workflow h2 em{
+    font-style:italic;
+    background:linear-gradient(180deg,#f7eecb,#c9a961);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .workflow p{
+    margin:0 auto;font-size:14.5px;color:var(--ink-1);line-height:1.6;max-width:760px;
+  }
+  .workflow p b{color:var(--ink-0)}
+
+  /* WHO IT'S FOR — 4 chips */
+  .who{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .who .industry{
+    border:1px solid var(--line-2);border-radius:12px;
+    background:linear-gradient(180deg,#11151d,#0a0d13);
+    padding:14px 16px;text-align:center;
+    box-shadow:var(--shadow-1);
+  }
+  .who .industry .ic{
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--gold-1);
+  }
+  .who .industry .nm{
+    font-size:15px;color:var(--ink-0);margin-top:3px;font-weight:600;letter-spacing:-.005em;
+  }
+  .who-line{
+    margin:8px 4px 0;font-size:12.5px;color:var(--ink-2);text-align:center;line-height:1.55;
+  }
+
+  /* TIMELINE — 3 milestones */
+  .timeline{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+    border:1px solid var(--line-2);border-radius:14px;overflow:hidden;
+    background:linear-gradient(180deg,#10131a,#0a0d13);
+    box-shadow:var(--shadow-1);position:relative;
+  }
+  .timeline::before{
+    content:"";position:absolute;left:5%;right:5%;top:36px;height:2px;
+    background:linear-gradient(90deg,var(--gold-3),var(--gold-2),var(--gold-3));
+    opacity:.4;
+  }
+  .ms{
+    padding:18px 18px 16px;position:relative;
+    border-right:1px solid var(--line-1);
+  }
+  .ms:last-child{border-right:0}
+  .ms .dot{
+    width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #f7eecb, #8f7838);
+    box-shadow:0 0 0 4px rgba(201,169,97,.12), 0 0 20px rgba(201,169,97,.25);
+    margin:18px auto 14px;display:block;
+  }
+  .ms .when{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;
+    color:var(--gold-1);text-align:center;text-transform:uppercase;margin-bottom:6px;
+  }
+  .ms h4{
+    margin:0 0 6px;font-size:14.5px;color:var(--ink-0);font-weight:600;text-align:center;
+  }
+  .ms p{margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.55;text-align:center}
+
+  /* WHAT IT ISN'T — closing */
+  .closing{
+    margin-top:14px;border:1px solid var(--line-2);border-radius:14px;
+    padding:22px 24px;
+    background:
+      linear-gradient(90deg, rgba(122,223,208,.04), rgba(122,223,208,0) 60%),
+      linear-gradient(180deg,#0e131c,#0a0d13);
+    box-shadow:var(--shadow-1);
+    display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;
+  }
+  .closing .heading{
+    font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--gold-1);
+    text-transform:uppercase;writing-mode:horizontal-tb;
+    border:1px solid var(--line-3);padding:8px 12px;border-radius:8px;
+    background:linear-gradient(180deg,#1a1812,#0d0c08);white-space:nowrap;
+  }
+  .closing .lines{font-size:14.5px;color:var(--ink-1);line-height:1.6}
+  .closing .lines b{color:var(--ink-0);font-weight:600}
+  .closing .lines .key{color:var(--gold-1);font-weight:500}
+  .closing .lines p{margin:0}
+  .closing .lines p + p{margin-top:6px}
+
+  .footer{
+    margin-top:18px;display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.12em;
+    padding:0 4px;
+  }
+  .footer .sep{color:var(--ink-4);margin:0 8px}
+
+  @media (max-width: 1040px){
+    .grid-4,.grid-3,.who,.timeline{grid-template-columns:repeat(2,1fr)}
+    .timeline::before{display:none}
+    .ms{border-right:0;border-bottom:1px solid var(--line-1)}
+    .ms:last-child{border-bottom:0}
+    .closing{grid-template-columns:1fr}
+    .brand h1{font-size:40px}
+    .tagline{font-size:19px}
+    .workflow h2{font-size:28px}
+  }
+  @media print{ body{background:#000} .window{box-shadow:none} }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="window">
+
+    <div class="titlebar">
+      <span class="doc">Document &nbsp;·&nbsp; <b>Onyx — Overview</b></span>
+      <span class="doc">|&nbsp; Informational</span>
+      <span class="right">v 1.0</span>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="brand">
+        <h1>ONYX</h1>
+        <div class="for">Informational overview · for principal review</div>
+      </div>
+
+      <p class="tagline">
+        A <em>private, on-premise information engine</em> for data-heavy businesses.
+      </p>
+
+      <div class="trust-strip">
+        <span class="pill gold">Air-gapped</span>
+        <span class="pill teal">No internet required</span>
+        <span class="pill green">Owned by you</span>
+        <span class="pill">Version-locked</span>
+        <span class="pill amber">Permanent local audit log</span>
+      </div>
+    </section>
+
+    <div class="body">
+
+      <!-- WHAT IT IS -->
+      <div class="row-label first">
+        <span class="num">01</span> What it is <span class="bar"></span>
+      </div>
+      <div class="callout">
+        <p>
+          A <b>self-contained digital workstation</b> that lives physically in your office.
+          It is <span class="gold">air-gapped</span> — it does not require or use an internet connection.
+          Your data never leaves the building, and no outside company has access to your work.
+        </p>
+      </div>
+
+      <!-- THE INFRASTRUCTURE -->
+      <div class="row-label">
+        <span class="num">02</span> The infrastructure <span class="bar"></span>
+      </div>
+      <div class="grid-4">
+        <div class="card">
+          <div class="lbl"><b>I.</b> &nbsp; Hardware</div>
+          <h3>The Hardware</h3>
+          <p>A dedicated, high-performance server installed in your rack or under your desk. All processing happens on your own silicon — not a third-party cloud.</p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>II.</b> &nbsp; Logic</div>
+          <h3>The Logic</h3>
+          <p>A localized version of modern processing architecture. The version is locked down — it does not "update" or change without your permission. Consistent, predictable, private.</p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>III.</b> &nbsp; Knowledge</div>
+          <h3>The Knowledge Base</h3>
+          <p>Indexed to your firm's specific history: spreadsheets, PDFs, client folders, emails, contracts. It does not look for answers on the web — it looks for them in your files.</p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>IV.</b> &nbsp; Interface</div>
+          <h3>The Interface</h3>
+          <p>Accessed through a secure internal line. It looks like a standard chat window, but it functions as a direct portal to your firm's collective memory.</p>
+        </div>
+      </div>
+
+      <!-- CORE FUNCTIONS -->
+      <div class="row-label">
+        <span class="num">03</span> Core functions <span class="bar"></span>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="lbl"><b>F.01</b> &nbsp; Triage</div>
+          <h3>Document Triage</h3>
+          <p>Automatically reads and categorizes PDFs, scans, and contracts. Extracts key data points and flags missing information.</p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>F.02</b> &nbsp; Excel</div>
+          <h3>Automated Excel Management</h3>
+          <p>Reconciles disparate data sets, writes complex formulas, cleans up messy imports, and runs multi-year comparisons. Identifies exactly why two numbers don't match.</p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>F.03</b> &nbsp; Drafting</div>
+          <h3>Technical Writing &amp; Drafting</h3>
+          <p>Generates memos, client replies, and summaries based on your office's existing writing style and historical precedents.</p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>F.04</b> &nbsp; Retrieval</div>
+          <h3>Instant Retrieval</h3>
+          <p>Pulls specific records from years ago in seconds. <em>"Find the clause regarding the August deadline in the 2022 Minor Firm contract."</em></p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>F.05</b> &nbsp; Audit</div>
+          <h3>Discrepancy Flagging</h3>
+          <p>A continuous audit layer — notices duplicate billings, mathematical errors, and deviations from last year's ratios.</p>
+        </div>
+        <div class="card">
+          <div class="lbl"><b>F.06</b> &nbsp; Integration</div>
+          <h3>Software Integration</h3>
+          <p>Exports finished work directly into your existing stack: Sage, QuickBooks, ProSeries, Outlook.</p>
+        </div>
+      </div>
+
+      <!-- THE WORKFLOW -->
+      <div class="row-label">
+        <span class="num">04</span> The workflow <span class="bar"></span>
+      </div>
+      <div class="workflow">
+        <div class="label">The Workflow</div>
+        <h2>Onyx is a <em>Drafting Engine.</em></h2>
+        <p>
+          It does <b>not send, file, or post</b> anything on its own. It prepares the
+          <b>first pass</b> of the work for a professional to review, edit, or approve.
+          A permanent, local audit log records every step it takes.
+        </p>
+      </div>
+
+      <!-- WHO IT'S FOR -->
+      <div class="row-label">
+        <span class="num">05</span> Who it's for <span class="bar"></span>
+      </div>
+      <div class="who">
+        <div class="industry">
+          <div class="ic">SECTOR · 01</div>
+          <div class="nm">Accounting</div>
+        </div>
+        <div class="industry">
+          <div class="ic">SECTOR · 02</div>
+          <div class="nm">Law</div>
+        </div>
+        <div class="industry">
+          <div class="ic">SECTOR · 03</div>
+          <div class="nm">Manufacturing</div>
+        </div>
+        <div class="industry">
+          <div class="ic">SECTOR · 04</div>
+          <div class="nm">Medical Practices</div>
+        </div>
+      </div>
+      <p class="who-line">
+        Firms where the bottleneck is <b style="color:var(--ink-0)">information shuffling</b>, not professional judgment —
+        document-heavy workflows drowning in volume.
+      </p>
+
+      <!-- TIMELINE -->
+      <div class="row-label">
+        <span class="num">06</span> The timeline <span class="bar"></span>
+      </div>
+      <div class="timeline">
+        <div class="ms">
+          <span class="dot"></span>
+          <div class="when">Weeks 1 – 2</div>
+          <h4>Integration &amp; indexing</h4>
+          <p>Onyx is installed on premise and indexes the firm's historical data — drives, archives, mailboxes, contracts.</p>
+        </div>
+        <div class="ms">
+          <span class="dot"></span>
+          <div class="when">Month 1</div>
+          <h4>Visible reduction</h4>
+          <p>Noticeable drop in manual data entry and "search time." Staff feels the difference inside the first month of live use.</p>
+        </div>
+        <div class="ms">
+          <span class="dot"></span>
+          <div class="when">Month 3</div>
+          <h4>Routine 80% handled</h4>
+          <p>Onyx handles the routine 80% of clerical prep, delivering the final 20% to your desk for professional sign-off.</p>
+        </div>
+      </div>
+
+      <!-- WHAT IT ISN'T -->
+      <div class="row-label">
+        <span class="num">07</span> What it isn't <span class="bar"></span>
+      </div>
+      <div class="closing">
+        <div class="heading">What It Isn't</div>
+        <div class="lines">
+          <p>It is <b>not a replacement</b> for your staff. It is a <span class="key">force multiplier</span> for them.</p>
+          <p>It is <b>not a "cloud" service</b>. If the internet goes down, Onyx stays up.</p>
+          <p>You own the <b>hardware</b>, you own the <b>code</b>, and you own the <b>data</b>.</p>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>ONYX · informational overview <span class="sep">|</span> nothing in this document is a recommendation, an engagement, or a commitment</div>
+        <div>private · on-premise · expert-supervised</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Working with Modesty — An Operator's Guide</title>
+    <style>
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #111820;
+            --bg-card: #1a2332;
+            --bg-accent: #243040;
+            --text-primary: #e0e6ed;
+            --text-secondary: #8899aa;
+            --text-muted: #667788;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #22d3ee;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-green: #10b981;
+            --accent-purple: #8b5cf6;
+            --border-color: #2a3a4a;
+            --border-light: #1a2a3a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-accent) 100%);
+            padding: 60px 40px 40px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan), var(--accent-purple));
+        }
+
+        .header h1 {
+            font-size: 3em;
+            font-weight: 800;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .header .subtitle {
+            font-size: 1.3em;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .header .version {
+            display: inline-block;
+            font-size: 0.75em;
+            padding: 4px 14px;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-cyan);
+            border-radius: 20px;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Navigation */
+        .nav-section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin: 30px 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .nav-section h3 {
+            color: var(--accent-cyan);
+            margin-bottom: 15px;
+            font-size: 1em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .nav-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-item {
+            padding: 10px 18px;
+            background: var(--bg-accent);
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95em;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-cyan);
+            border-color: var(--accent-blue);
+        }
+
+        /* Content Sections */
+        .content-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 25px;
+            color: var(--text-primary);
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title .icon {
+            font-size: 0.9em;
+        }
+
+        .section-intro {
+            font-size: 1.1em;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin: 20px 0;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .card h4 {
+            color: var(--accent-cyan);
+            font-size: 1.2em;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card p, .card ul {
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .card ul {
+            padding-left: 20px;
+        }
+
+        .card li {
+            margin: 8px 0;
+        }
+
+        /* Warning/Notice Boxes */
+        .notice-box {
+            padding: 20px 25px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border-left: 4px solid;
+            font-size: 0.95em;
+        }
+
+        .notice-box.warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-left-color: var(--accent-amber);
+        }
+
+        .notice-box.danger {
+            background: rgba(239, 68, 68, 0.1);
+            border-left-color: var(--accent-red);
+        }
+
+        .notice-box.success {
+            background: rgba(16, 185, 129, 0.1);
+            border-left-color: var(--accent-green);
+        }
+
+        .notice-box.info {
+            background: rgba(59, 130, 246, 0.1);
+            border-left-color: var(--accent-blue);
+        }
+
+        .notice-box p {
+            color: var(--text-secondary);
+        }
+
+        .notice-box strong {
+            color: var(--text-primary);
+        }
+
+        /* Comparison Table */
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 20px 0;
+            font-size: 0.95em;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .comparison-table th {
+            background: var(--bg-accent);
+            color: var(--accent-cyan);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 1px;
+        }
+
+        .comparison-table td {
+            color: var(--text-secondary);
+        }
+
+        .comparison-table tr:hover td {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .badge.green { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+        .badge.amber { background: rgba(245, 158, 11, 0.2); color: var(--accent-amber); }
+        .badge.red { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+        .badge.blue { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+
+        /* Grid Layouts */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Process Steps */
+        .process-step {
+            display: flex;
+            gap: 20px;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .process-step:last-child {
+            border-bottom: none;
+        }
+
+        .step-number {
+            flex-shrink: 0;
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        .step-content h4 {
+            color: var(--text-primary);
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .step-content p {
+            color: var(--text-secondary);
+        }
+
+        /* Collapsible */
+        .collapsible {
+            margin: 15px 0;
+        }
+
+        .collapsible-header {
+            background: var(--bg-accent);
+            padding: 15px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .collapsible-header:hover {
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .collapsible-header h4 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .collapsible-header .arrow {
+            transition: transform 0.3s ease;
+            color: var(--text-muted);
+        }
+
+        .collapsible-header.open .arrow {
+            transform: rotate(90deg);
+        }
+
+        .collapsible-body {
+            display: none;
+            padding: 15px 20px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            background: var(--bg-card);
+            border-radius: 0 0 8px 8px;
+            margin-top: -5px;
+            border: 1px solid var(--border-color);
+            border-top: none;
+        }
+
+        .collapsible-body.show {
+            display: block;
+        }
+
+        .collapsible-body p { margin: 12px 0; }
+        .collapsible-body ul, .collapsible-body ol { 
+            padding-left: 20px; 
+            margin: 12px 0;
+        }
+
+        /* Analogy Box */
+        .analogy-box {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1));
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin: 25px 0;
+        }
+
+        .analogy-box h4 {
+            color: var(--accent-cyan);
+            font-size: 1.1em;
+            margin-bottom: 12px;
+        }
+
+        .analogy-box .analogy-text {
+            font-size: 1.1em;
+            color: var(--text-primary);
+            font-style: italic;
+            border-left: 3px solid var(--accent-purple);
+            padding-left: 15px;
+            margin: 15px 0;
+        }
+
+        .analogy-box .analogy-explain {
+            color: var(--text-secondary);
+            font-size: 0.95em;
+        }
+
+        /* Capability Meter */
+        .capability-meter {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 12px 0;
+        }
+
+        .meter-bar {
+            flex: 1;
+            height: 12px;
+            background: var(--bg-accent);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+
+        .meter-fill.high { background: linear-gradient(90deg, var(--accent-green), #34d399); }
+        .meter-fill.medium { background: linear-gradient(90deg, var(--accent-amber), #fbbf24); }
+        .meter-fill.low { background: linear-gradient(90deg, var(--accent-red), #f87171); }
+
+        .meter-label {
+            width: 140px;
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .meter-value {
+            width: 40px;
+            text-align: right;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        /* Accordion for FAQ */
+        .faq-item {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .faq-question {
+            padding: 18px 0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .faq-question:hover {
+            color: var(--accent-cyan);
+        }
+
+        .faq-answer {
+            display: none;
+            padding: 0 0 20px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .faq-answer.show {
+            display: block;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--bg-secondary);
+            padding: 30px;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            margin-top: 50px;
+        }
+
+        .footer p {
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+
+        /* Scroll to top button */
+        .scroll-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 45px;
+            height: 45px;
+            background: var(--bg-card);
+            color: var(--accent-cyan);
+            border: 1px solid var(--accent-blue);
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            transition: all 0.2s ease;
+            z-index: 100;
+        }
+
+        .scroll-top:hover {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .scroll-top.show {
+            display: flex;
+        }
+
+        /* Print styles */
+        @media print {
+            body { background: white; color: black; }
+            .header { background: white; border-bottom: 2px solid #333; }
+            .header h1 { background: none; -webkit-text-fill-color: #333; }
+            .card, .nav-section { border: 1px solid #ddd; }
+            .notice-box { border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+<div id="onyx-tailor-banner" style="max-width:1100px;margin:14px auto;padding:10px 14px;border:1px solid #c9a227;border-radius:8px;background:rgba(201,162,39,.12);font:13px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;position:relative;z-index:5"><b>Updated for Modesty, 2026-12-11.</b> This guide used to describe <b>Muse</b>, the firm's Hermes Agent setup on Discord and Telegram. That system is out of date. Staff now use the <b>Modesty desktop app</b> (by Onyx) on their own PC, connected over the firm's private network to Onyx's <b>Barbatos</b> engine running <b>Qwen4-35B-A3B</b>. The working method (the 6-step framework, C-R-E-F-O, review and sign-off) is unchanged. Facts come from <code>ONYX-STACK.md</code>.</div>
+
+
+<div class="header">
+    <h1>Working with Modesty</h1>
+    <p class="subtitle">An Operator's Guide to the Firm's AI Workforce</p>
+    <span class="version">v2.0 — December 2026 (replaces the Muse edition)</span>
+</div>
+
+<div class="container">
+
+    <!-- Navigation -->
+    <div class="nav-section">
+        <h3>📑 Navigate the Guide</h3>
+        <div class="nav-grid">
+            <div class="nav-item active" onclick="showSection('intro', this)">Introduction</div>
+            <div class="nav-item" onclick="showSection('not-chatbot', this)">Not Your Chatbot</div>
+            <div class="nav-item" onclick="showSection('capabilities', this)">Capabilities</div>
+            <div class="nav-item" onclick="showSection('workflow', this)">How to Work with Modesty</div>
+            <div class="nav-item" onclick="showSection('prompting', this)">Prompting Guide</div>
+            <div class="nav-item" onclick="showSection('risks', this)">Risks & Pitfalls</div>
+            <div class="nav-item" onclick="showSection('guardrails', this)">Guardrails & Controls</div>
+            <div class="nav-item" onclick="showSection('when-to-use', this)">When to Use / Avoid</div>
+            <div class="nav-item" onclick="showSection('glossary', this)">Glossary & FAQ</div>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 1: INTRODUCTION ==================== -->
+    <div id="intro" class="content-section active">
+        <h2 class="section-title"><span class="icon">🏠</span> Introduction: What Is Modesty?</h2>
+        
+        <p class="section-intro">
+            <strong>Modesty</strong> is not a chatbot. It is an <strong>AI agent platform</strong> built by Onyx Intelligence Systems 
+            and run for Bearden Accounting Firm on the firm's own hardware and private network: an app on your PC, a model on a firm GPU, and nothing in a public cloud. 
+            Think of it as a junior staff member who never sleeps, reads instantly, and can work across multiple tasks simultaneously.
+        </p>
+
+        <div class="analogy-box">
+            <h4>🚛 The Analogy That Matters</h4>
+            <p class="analogy-text">
+                "ChatGPT, Gemini, and other public AI services are like Greyhound buses. You pay the fare, 
+                set the destination, and the driver does the steering. You get off when told.<br><br>
+                <strong>Modesty is an MRAP, a Mine-Resistant Ambush Protected vehicle. You are the driver, gunner, 
+                team commander, and dismounts combined. You control the mission. You steer. You decide when to stop.
+                You determine what it can and cannot do.</strong>"
+            </p>
+            <p class="analogy-explain">
+                This isn't just a metaphor. The difference is fundamental: public AI services give you a chat window 
+                with limited tools. Modesty gives you a <strong>workforce platform</strong> with real operational capabilities.
+            </p>
+        </div>
+
+        <div class="two-col">
+            <div class="card">
+                <h4>🏢 Where It Lives</h4>
+                <ul>
+                    <li><strong>On your desk:</strong> the <em>Modesty</em> desktop app, installed per user by IT (Start menu and desktop shortcut). It runs a small local gateway on your own PC (<code>127.0.0.1:8790</code>).</li>
+                    <li><strong>The model:</strong> <em>Qwen4-35B-A3B</em>, served by <em>Barbatos</em>, Onyx's own inference engine, on a single NVIDIA RTX PRO 6000 (96 GB) in the inference machine <em>onyx-linux</em>.</li>
+                    <li><strong>Network:</strong> private only. Your PC reaches the model over the firm's Tailscale network (<code>onyx-linux:8010</code>); client data never goes to a public AI service.</li>
+                    <li><strong>Memory:</strong> a private memory bank for your desk plus a read-only shared firm bank (<code>firm-shared</code>).</li>
+                    <li><strong>Team services:</strong> SHATNER hosts the team wiki, the code server (Gitea) and the release share Modesty updates from.</li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h4>⚡ What It Can Do Differently</h4>
+                <ul>
+                    <li>Read, search, and (after you confirm) create or change files on your PC</li>
+                    <li>Run commands and scripts, always with your confirmation first</li>
+                    <li>Search by meaning, recall memories, and convert PDFs and Office files (with OCR)</li>
+                    <li>Coordinate sub-agents for complex, multi-part tasks</li>
+                    <li>Work beside Excel through the Modesty task pane</li>
+                    <li>Process PDFs, spreadsheets, and financial documents</li>
+                    <li>Generate reports, emails, and structured data</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="notice-box info">
+            <p><strong>📌 For New Users:</strong> You do NOT go to a website to use Modesty. Modesty <em>can</em> be set up to answer through Discord or Telegram if the firm turns that on, but the standard way is the desktop app: open the <strong>Modesty</strong> app from your Start menu or desktop. Pick a workspace scope: <strong>Accounting</strong> for client work, or <strong>General</strong> for everything else. Then type your task. When Modesty wants to write a file, run a command, use a plugin or send a message, it shows you what it is about to do and waits for you to <strong>approve or decline</strong>.</p>
+        </div>
+
+        <div class="card">
+            <h4>🧠 How to Think About Modesty</h4>
+            <p>
+                Modesty is <strong>not</strong> "artificial intelligence that chats." It is:
+            </p>
+            <ul>
+                <li><strong>A research assistant</strong> that can search thousands of firm documents and synthesize findings in seconds</li>
+                <li><strong>An analyst</strong> that can process financial data, identify patterns, and generate reports</li>
+                <li><strong>A documentation engine</strong> that can create structured audit programs, engagement letters, and checklists</li>
+                <li><strong>A knowledge worker</strong> that remembers what it learned (via persistent memory and the vault) across sessions</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 2: NOT YOUR CHATBOT ==================== -->
+    <div id="not-chatbot" class="content-section">
+        <h2 class="section-title"><span class="icon">⚠️</span> This Is Not Your ChatGPT</h2>
+
+        <p class="section-intro">
+            Most people come to AI expecting a conversation. They type a question and get a paragraph back. 
+            That works for public chatbots. It does <strong>not</strong> work with Modesty — and trying to treat Modesty 
+            like a chatbot will give you poor results.
+        </p>
+
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Public Chatbots (ChatGPT, Gemini, Claude via API)</th>
+                    <th>Modesty (on the firm's private network)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Cloud-based, accessed via website</td>
+                    <td><strong>App on your PC; model on the firm's own GPU</strong></td>
+                </tr>
+                <tr>
+                    <td>No access to your files or systems</td>
+                    <td><strong>Can read/write files and run scripts, with your approval for every change</strong></td>
+                </tr>
+                <tr>
+                    <td>Each session is independent — no memory</td>
+                    <td><strong>Private memory bank per desk + shared firm bank; remembers across sessions</strong></td>
+                </tr>
+                <tr>
+                    <td>Tell it a task, get text back</td>
+                    <td><strong>Tell it a mission, it uses tools to execute and reports back</strong></td>
+                </tr>
+                <tr>
+                    <td>Can be wrong without you knowing (hallucinations)</td>
+                    <td><strong>Briefed to verify numbers and never invent citations or balances; still needs your review</strong></td>
+                </tr>
+                <tr>
+                    <td>Your data may be used for training (depending on provider)</td>
+                    <td><strong>Client data stays on the private network and is never used for training</strong></td>
+                </tr>
+                <tr>
+                    <td>Safety filters block many useful responses</td>
+                    <td><strong>Firm-set rules instead of a vendor's: confirm for changes, a fixed list of always-denied commands</strong></td>
+                </tr>
+                <tr>
+                    <td>Passive — waits for your next message</td>
+                    <td><strong>Can split work across sub-agents and keep going while you review</strong></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="notice-box warning">
+            <p><strong>⚠️ The #1 Mistake New Users Make:</strong></p>
+            <p>Asking Modesty a vague question like "What do you know about our client X?" and expecting a complete answer.</p>
+            <p><strong>Instead, give Modesty a specific task with context:</strong> "Review the 2024 audit program for Acme Resources and create a 2026 engagement checklist based on the 9 document request phases from the prior year."</p>
+        </div>
+
+        <div class="card">
+            <h4>🔍 Key Mental Shift: From Questions to Missions</h4>
+            <p>Don't think of Modesty as something you <em>ask</em>. Think of it as something you <em>assign work to</em>.</p>
+            <ul>
+                <li>❌ <strong>Bad:</strong> "Can you help me with taxes?"</li>
+                <li>✅ <strong>Good:</strong> "I have a 1040 return for Client X. Cross-reference the W-2 income against the prior year's 1099s in the vault and flag any discrepancies in the Schedule 1."</li>
+                <li>❌ <strong>Bad:</strong> "Tell me about audits."</li>
+                <li>✅ <strong>Good:</strong> "Review the Acme Resources 2022–2025 audit programs in the engagement folder on SHATNER and create a comparative analysis of the engagement scope and document request methodology across years. Highlight any changes in approach, account coverage, or testing procedures."</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 3: CAPABILITIES ==================== -->
+    <div id="capabilities" class="content-section">
+        <h2 class="section-title"><span class="icon">🛠️</span> Capabilities & Tools</h2>
+
+        <p class="section-intro">
+            Modesty has a toolkit of capabilities that go far beyond "generating text." Understanding what it can do 
+            is the first step to giving it the right work.
+        </p>
+
+        <div class="two-col">
+            <div class="card">
+                <h4>📄 Document Processing</h4>
+                <div class="capability-meter">
+                    <span class="meter-label">Document Reading</span>
+                    <div class="meter-bar"><div class="meter-fill high" style="width:95%"></div></div>
+                    <span class="meter-value">95%</span>
+                </div>
+                <div class="capability-meter">
+                    <span class="meter-label">PDF &amp; Office conversion (anydoc)</span>
+                    <div class="meter-bar"><div class="meter-fill high" style="width:90%"></div></div>
+                    <span class="meter-value">90%</span>
+                </div>
+                <div class="capability-meter">
+                    <span class="meter-label">Spreadsheet Analysis</span>
+                    <div class="meter-bar"><div class="meter-fill medium" style="width:75%"></div></div>
+                    <span class="meter-value">75%</span>
+                </div>
+                <div class="capability-meter">
+                    <span class="meter-label">Bank Statement Parsing</span>
+                    <div class="meter-bar"><div class="meter-fill high" style="width:85%"></div></div>
+                    <span class="meter-value">85%</span>
+                </div>
+                <p style="margin-top:15px;">
+                    Modesty can read bank statements (scanned or native PDFs), extract trial balances from 
+                    spreadsheets, and create structured audit workpapers. The <strong>anydoc-mcp</strong> plugin 
+                    converts PDF and Office files, with OCR for scans. <em>The meters on this page are rough guidance, not measurements.</em>
+                </p>
+            </div>
+
+            <div class="card">
+                <h4>📊 Research & Analysis</h4>
+                <div class="capability-meter">
+                    <span class="meter-label">Semantic search (zvec-grep)</span>
+                    <div class="meter-bar"><div class="meter-fill high" style="width:95%"></div></div>
+                    <span class="meter-value">95%</span>
+                </div>
+                <div class="capability-meter">
+                    <span class="meter-label">Memory recall (Hindsight)</span>
+                    <div class="meter-bar"><div class="meter-fill high" style="width:90%"></div></div>
+                    <span class="meter-value">90%</span>
+                </div>
+                <div class="capability-meter">
+                    <span class="meter-label">Financial Analysis</span>
+                    <div class="meter-bar"><div class="meter-fill high" style="width:85%"></div></div>
+                    <span class="meter-value">85%</span>
+                </div>
+                <div class="capability-meter">
+                    <span class="meter-label">Statistical Computation</span>
+                    <div class="meter-bar"><div class="meter-fill medium" style="width:70%"></div></div>
+                    <span class="meter-value">70%</span>
+                </div>
+                <p style="margin-top:15px;">
+                    Modesty's strength is <strong>finding and cross-checking information</strong>: semantic search 
+                    across documents (<code>zvec-grep</code>), its memory banks (your desk's own plus <code>firm-shared</code>), 
+                    and tax and accounting guidance (<code>openaccountants</code>). Ask it to show where each fact came from.
+                </p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>🔧 Full Tool Inventory (Click to Expand)</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p><strong>On a staff PC, Modesty has these tools.</strong> Anything that changes something asks you first.</p>
+                <ul>
+                    <li><strong>Files:</strong> read and search files; writing or changing files needs your confirmation</li>
+                    <li><strong>Commands:</strong> run commands and scripts (with confirmation). Destructive commands such as formatting a disk, deleting everything or shutting down are always denied</li>
+                    <li><strong>openaccountants:</strong> tax and accounting guidance</li>
+                    <li><strong>anydoc-mcp:</strong> convert PDFs, Word, Excel and PowerPoint files, with OCR for scans</li>
+                    <li><strong>zvec-grep:</strong> search documents by meaning, not just keywords</li>
+                    <li><strong>cua-history:</strong> read-only history of what happened on your workstation</li>
+                    <li><strong>bearden_clients:</strong> client tools, available only in the Accounting scope</li>
+                    <li><strong>hermes-sage50:</strong> read-only Sage 50 access, only on authorized accounting machines</li>
+                    <li><strong>Memory (Hindsight):</strong> remember and recall facts in your desk's private bank; read the shared firm bank</li>
+                    <li><strong>Team wiki:</strong> read the team wiki on SHATNER, and write only to your own folder in it</li>
+                    <li><strong>Sub-agents:</strong> split complex, multi-part tasks into parallel workstreams</li>
+                    <li><strong>Excel:</strong> work from the Modesty task pane inside Excel</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h4>📈 Real-World Example: 2026 Client Audit Prep (Acme Resources, a stand-in name)</h4>
+            <p>
+                <em>(This happened with the earlier Muse system; the same approach works in Modesty.)</em> In a single engagement, Jeff gave Muse the task: "Review 5 years of audit programs and prep for 2026." 
+                Muse:
+            </p>
+            <ol>
+                <li>Found and read audit programs from 2022, 2023, 2024, and 2025 in the vault (131, 128, 215, and 130 pages respectively)</li>
+                <li>Identified the 9-document-request methodology used in prior engagements</li>
+                <li>Cataloged 52+ account numbers and their descriptions</li>
+                <li>Created a comprehensive 14-section engagement manual</li>
+                <li>Drafted a client email requesting all 13 categories of documents with specific account numbers</li>
+                <li>Generated a Windows batch script to create the 2026 folder structure on the firm's file server</li>
+                <li>Built a 17-phase master checklist tracking the engagement from setup through tax return</li>
+                <li>Triple-checked its own work, found and corrected 2 errors (entity relationship description, a typo)</li>
+            </ol>
+            <p><em>This took roughly 15 minutes of real-time work, equivalent to 2-3 days of a staff accountant's effort in document review and preparation alone.</em></p>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 4: WORKFLOW ==================== -->
+    <div id="workflow" class="content-section">
+        <h2 class="section-title"><span class="icon">🔄</span> How to Work with Modesty Properly</h2>
+
+        <p class="section-intro">
+            Giving Modesty the right instructions is a skill. The better your task definition, the better the output.
+            Here's the proper workflow for assigning work.
+        </p>
+
+        <h3 style="color: var(--accent-cyan); margin: 30px 0 15px;">The 6-Step Task Framework</h3>
+
+        <div class="process-step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+                <h4>Define the Goal</h4>
+                <p>What is the <strong>specific, measurable outcome</strong> you need? "Create an audit program" is better than "help with audits." "Create a 2026 audit engagement manual based on the prior 5 years of Acme Resources audit programs, including a 9-phase document request methodology" is best of all.</p>
+            </div>
+        </div>
+
+        <div class="process-step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+                <h4>Provide Context</h4>
+                <p>Give Modesty the information it needs to find what's relevant. "Review the Acme Resources audit programs in the 2022–2025 engagement folders" is more useful than "look at audit stuff." Include: which client, which years, which type of work, and any constraints.</p>
+            </div>
+        </div>
+
+        <div class="process-step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+                <h4>Specify the Output Format</h4>
+                <p>Tell Modesty what form the deliverable should take:
+                    <ul>
+                        <li>"Create a markdown document with these sections..."</li>
+                        <li>"Generate an email to the client..."</li>
+                        <li>"Write a Windows batch script that..."</li>
+                        <li>"Create a checklist with boxes for each item..."</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+
+        <div class="process-step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+                <h4>Set Constraints & Guardrails</h4>
+                <p>If there are things you want Modesty to <strong>avoid</strong> or <strong>be careful about</strong>, state them upfront:
+                    <ul>
+                        <li>"Do not include any client PII in the output"</li>
+                        <li>"Make sure all account numbers match the 2024 trial balance"</li>
+                        <li>"Flag anything you're not certain about for my review"</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+
+        <div class="process-step">
+            <div class="step-number">5</div>
+            <div class="step-content">
+                <h4>Review the Output</h4>
+                <p>Modesty will produce work. <strong>You are always the final reviewer and responsible party.</strong> Check for:
+                    <ul>
+                        <li>Accuracy of facts and numbers</li>
+                        <li>Completeness (did it cover everything you asked for?)</li>
+                        <li>Tone and appropriateness for the intended audience</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+
+        <div class="process-step">
+            <div class="step-number">6</div>
+            <div class="step-content">
+                <h4>Iterate & Refine</h4>
+                <p>If the output isn't right, tell Modesty specifically what needs to change:
+                    <ul>
+                        <li>❌ "This is wrong, fix it" (too vague)</li>
+                        <li>✅ "Section 1.1 says we're the subsidiary of ParentCo, but the Section 355 split-off makes us a separate entity. Correct the relationship description to reflect that we're related entities with common ownership, not parent-subsidiary."</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+
+        <div class="notice-box success">
+            <p><strong>✅ Good prompts are specific, contextual, and have a clear expected output. They give Modesty enough information to find the right source material and produce the right work product.</strong></p>
+        </div>
+
+        <div class="card">
+            <h4>📝 Task Examples by Department</h4>
+            <div class="two-col" style="margin-top:15px;">
+                <div>
+                    <strong style="color:var(--accent-green)">Audit:</strong>
+                    <ul>
+                        <li>"Compare the 2024 and 2023 audit programs for [Client]. List all accounts where the testing methodology changed and explain the difference."</li>
+                        <li>"Create a bank reconciliation workpaper template based on the firm's current methodology. Include the standard controls and tie-out procedures."</li>
+                    </ul>
+                </div>
+                <div>
+                    <strong style="color:var(--accent-green)">Tax:</strong>
+                    <ul>
+                        <li>"Search the vault for any prior-year state tax positions taken for [Client] on the 500 series of returns. Summarize the rationale and cite the sources."</li>
+                        <li>"Cross-reference the QBO data for these expenses against the prior year's 1120-S deduction categories and flag any reclassifications needed for 2026 filing."</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="two-col" style="margin-top:10px;">
+                <div>
+                    <strong style="color:var(--accent-green)">Advisory/Consulting:</strong>
+                    <ul>
+                        <li>"Draft a client update email summarizing the cash flow trends from the last 6 months of statements. Include 3 recommendations for improving working capital management."</li>
+                    </ul>
+                </div>
+                <div>
+                    <strong style="color:var(--accent-green)">Knowledge Management:</strong>
+                    <ul>
+                        <li>"Ingest this new client engagement letter into the vault. Create a wiki page following the article template with proper frontmatter and cross-references to the existing client profile."</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 5: PROMPTING ==================== -->
+    <div id="prompting" class="content-section">
+        <h2 class="section-title"><span class="icon">✍️</span> Prompting Guide: Level Up Your Instructions</h2>
+
+        <p class="section-intro">
+            The quality of Modesty's work is directly proportional to the quality of your instructions. 
+            This section will help you write prompts that get results.
+        </p>
+
+        <h3 style="color: var(--accent-cyan); margin:20px 0 10px;">What NOT to Say (and Why)</h3>
+
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>The Bad Prompt</th>
+                    <th>Why It Fails</th>
+                    <th>The Good Prompt</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="badge red">❌</span> "Can you do this for me?"</td>
+                    <td>No context, no specificity, no expected output</td>
+                    <td><span class="badge green">✅</span> "Review the Acme Resources audit workpapers from 2022-2025 in the engagement folders. Extract the document request methodology and create a 2026 engagement manual with 9 phased document requests, including all relevant account numbers and the Wingfield inventory survey schedule."</td>
+                </tr>
+                <tr>
+                    <td><span class="badge red">❌</span> "I need a report on our client data"</td>
+                    <td>Which client? What data? What report format?</td>
+                    <td><span class="badge green">✅</span> "Pull the 2025 year-end trial balance for United Minerals and Properties from the ProSeries files. Create a comparative income statement showing 2024 vs 2025 figures. Include the 15 largest account movements with year-over-year variance analysis."</td>
+                </tr>
+                <tr>
+                    <td><span class="badge red">❌</span> "What does the vault say about [topic]?"</td>
+                    <td>Too open-ended — Modesty doesn't know what aspects are relevant</td>
+                    <td><span class="badge green">✅</span> "Search the vault for all documentation on the bank reconciliation process, including the 2025 AAR (After Action Review) and the procedural updates. Summarize the current methodology, known limitations, and planned improvements for 2026."</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3 style="color: var(--accent-cyan); margin:30px 0 10px;">The Prompt Template: C-R-E-F-O</h3>
+        
+        <div class="card">
+            <p>Use this mental checklist when crafting instructions for Modesty:</p>
+            
+            <div class="two-col" style="margin-top:15px;">
+                <div>
+                    <h4 style="color:var(--accent-cyan)">C — Context</h4>
+                    <p>What background does Modesty need? Which files, dates, clients, or systems are involved?</p>
+                </div>
+                <div>
+                    <h4 style="color:var(--accent-cyan)">R — Request</h4>
+                    <p>What specific task do you want performed? Use action verbs: "review," "compare," "create," "extract," "draft," "analyze."</p>
+                </div>
+            </div>
+            <div class="two-col" style="margin-top:10px;">
+                <div>
+                    <h4 style="color:var(--accent-cyan)">E — Evidence Source</h4>
+                    <p>Tell Modesty where to find the information: "in the engagement folder on SHATNER,", "in the team wiki," "from the ProSeries return files," "from the 2024 audit program workbook."</p>
+                </div>
+                <div>
+                    <h4 style="color:var(--accent-cyan)">F — Format</h4>
+                    <p>What should the output look like? "Markdown document with sections," "email to the client," "spreadsheet with columns for X, Y, Z," "checklist with checkboxes."</p>
+                </div>
+            </div>
+            <div class="two-col" style="margin-top:10px;">
+                <div>
+                    <h4 style="color:var(--accent-cyan)">O — Objections/Constraints</h4>
+                    <p>What should Modesty avoid? "Do not include PII," "Flag uncertain information," "Follow the firm's style guide for engagement letters."</p>
+                </div>
+                <div>
+                    <h4 style="color:var(--text-muted)">(Optional bonus)</h4>
+                    <p>Add examples if the task is complex. "Format the account list the same way it appears in the 2024 document request #5 — use a table with Account Number, Description, and Balance columns."</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="notice-box info">
+            <p><strong>💡 Pro Tip:</strong> If you're not sure how to phrase a task, describe it in your own words. Modesty can ask clarifying questions before it starts working. It's designed to request more information when a task is genuinely ambiguous — this is a feature, not a bug.</p>
+        </div>
+
+        <div class="card">
+            <h4>🎯 Progressive Specificity (Advanced)</h4>
+            <p>For complex, multi-phase work, use this approach:</p>
+            <ol>
+                <li><strong>Phase 1 (Scope):</strong> "I'm planning the 2026 audit for Acme Resources. Before you do any work, search the engagement folders and your memory and tell me what prior-year materials are available. List them with dates and document types so I can confirm you're looking at the right files."</li>
+                <li><strong>Phase 2 (Execute):</strong> "Good, those are the right files. Now create the engagement manual..."</li>
+                <li><strong>Phase 3 (Deliverable):</strong> "Now draft the email to the client and the folder creation script..."</li>
+                <li><strong>Phase 4 (Quality):</strong> "Triple check your work. Cross-reference all account numbers against the source documents. Flag any discrepancies."</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 6: RISKS ==================== -->
+    <div id="risks" class="content-section">
+        <h2 class="section-title"><span class="icon">🚨</span> Risks & Pitfalls</h2>
+
+        <p class="section-intro">
+            Modesty is powerful, but it is not infallible. Understanding its failure modes is essential to working with it safely.
+        </p>
+
+        <div class="two-col">
+            <div class="card" style="border-left: 4px solid var(--accent-amber);">
+                <h4>⚠️ Hallucination Risk</h4>
+                <p><strong>What it is:</strong> Like all LLMs, the underlying model can generate plausible-sounding but incorrect information when it doesn't actually know the answer.</p>
+                <p><strong>How it happens with Modesty:</strong> If the vault is silent on a topic and you ask a question that seems answerable, the model might generate a confident but wrong answer instead of saying "I don't know."</p>
+                <p><strong>Mitigation (SOURCES FIRST):</strong> Modesty is briefed to verify numbers and never invent citations, balances or client records. Point it at the documents to use (the Evidence part of C-R-E-F-O), and tell it to say so plainly when the sources are silent instead of filling gaps.</p>
+                <p><strong>Your responsibility:</strong> If Modesty produces a fact, number, or reference that seems off, question it. "Where did you find that? What source supports this?"</p>
+            </div>
+
+            <div class="card" style="border-left: 4px solid var(--accent-amber);">
+                <h4>⚠️ Context Window Limitations</h4>
+                <p><strong>What it is:</strong> The AI model has a finite "working memory" (context window). Very long conversations can push important information out of what it can hold actively.</p>
+                <p><strong>How it affects you:</strong> In a 30-message conversation about three different clients, Modesty may start mixing up details from early in the chat.</p>
+                <p><strong>Mitigation:</strong> Keep tasks focused on one topic. If a conversation gets long, ask Modesty to summarize what it knows so far to "compact" the context.</p>
+                <p><strong>Your responsibility:</strong> Don't expect Modesty to retain details from 20 messages ago without a reminder. Provide key facts in each new task.</p>
+            </div>
+        </div>
+
+        <div class="two-col">
+            <div class="card" style="border-left: 4px solid var(--accent-red);">
+                <h4>🔴 Over-Confidence</h4>
+                <p><strong>Risk level: HIGH</strong></p>
+                <p>Modesty may sound extremely confident in something that is actually uncertain. Tone and confidence are not reliable indicators of accuracy. This is the single most common cause of users trusting bad output.</p>
+                <p><strong>What to do:</strong> Always verify numbers, account references, and factual claims. Modesty provides citations — use them.</p>
+            </div>
+
+            <div class="card" style="border-left: 4px solid var(--accent-red);">
+                <h4>🔴 Scope Creep</h4>
+                <p><strong>Risk level: MEDIUM-HIGH</strong></p>
+                <p>If you give Modesty an open-ended task, it may go on a tangent or produce more (or less) than what you actually needed. It doesn't have inherent "professional judgment" about what is appropriate to include or exclude.</p>
+                <p><strong>What to do:</strong> Be specific about scope and boundaries. "This should cover the 9 document request categories — do not go beyond that."</p>
+            </div>
+        </div>
+
+        <div class="card" style="border-left: 4px solid var(--accent-amber);">
+            <h4>⚠️ Stale Knowledge in Memory and Wiki</h4>
+            <p>If a memory bank, the team wiki or an old file holds outdated information and Modesty uses it as a source, the output will be wrong. Memory is only as reliable as what was put into it.</p>
+            <p><strong>Your responsibility:</strong> When you update firm procedures, client information, or engagement details, make sure the wiki page or source file is updated too, and tell Modesty to forget the old fact. Otherwise, Modesty is working from stale data.</p>
+        </div>
+
+        <div class="card" style="border-left: 4px solid var(--accent-amber);">
+            <h4>⚠️ Legal & Regulatory Errors</h4>
+            <p>Modesty can help prepare tax returns, audit programs, and legal documents — but <strong>it is not a CPA, attorney, or other licensed professional.</strong> It can make subtle but material errors in legal reasoning, tax positions, or audit methodology that are not obvious to someone who doesn't know what to look for.</p>
+            <p><strong>Your responsibility:</strong> You remain the responsible professional. Every document, calculation, and recommendation produced by Modesty must be reviewed and signed off by the appropriate licensed person before it goes to a client or regulator.</p>
+        </div>
+
+        <div class="notice-box danger">
+            <p><strong>🚨 CRITICAL: The Three Never-Ever Rules</strong></p>
+            <ul>
+                <li><strong>NEVER send a Modesty-generated document to a client, regulator, or court without professional review and sign-off.</strong></li>
+                <li><strong>NEVER treat a number, date, or account reference as correct just because Modesty stated it confidently.</strong></li>
+                <li><strong>NEVER use Modesty to generate PII, sensitive client data, or confidential information that you wouldn't want in a system log. The output is stored in conversation history.</strong></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 7: GUARDRAILS ==================== -->
+    <div id="guardrails" class="content-section">
+        <h2 class="section-title"><span class="icon">🛡️</span> Guardrails & Safety Controls</h2>
+
+        <p class="section-intro">
+            Modesty does not run without oversight. Several layers of control keep it within safe, defensible boundaries, 
+            and the most important ones are set by the firm, not by your desk.
+        </p>
+
+        <div class="two-col">
+            <div class="card">
+                <h4>✋ Confirm Before Anything Changes</h4>
+                <p>Every action is decided as <strong>Auto, Confirm or Deny</strong>. On staff PCs nothing is auto-approved: writing files, running commands, using plugins and sending messages all wait for you to approve.</p>
+                <p>Sixteen destructive command patterns (formatting disks, deleting everything, shutting down and similar) are <strong>always denied</strong>, even if someone turns auto-approve on.</p>
+                <p><em>Read the request before you click approve. That click is your signature.</em></p>
+            </div>
+
+            <div class="card">
+                <h4>📚 Sources, Not Memory</h4>
+                <p>Modesty's brief tells it to verify numbers and to <strong>never invent citations, balances or client records</strong>. Ask it which document, memory or plugin each fact came from, and check the important ones yourself.</p>
+                <p><em>If it cannot point to a source, treat the answer as a draft, not a fact.</em></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h4>🔒 Security Architecture</h4>
+            <div class="two-col" style="margin-top:15px;">
+                <div>
+                    <h4 style="color:var(--accent-cyan)">Private Infrastructure</h4>
+                    <ul>
+                        <li>The model runs on the firm's own GPU (Barbatos on <em>onyx-linux</em>), not a public AI service</li>
+                        <li>The Accounting and General scopes are marked <code>no_rsi_export</code>: your conversations are never used for training</li>
+                        <li>Credentials are kept in an encrypted vault and removed from text before the model, logs or screen can see them</li>
+                        <li>Every action is written to a tamper-evident (hash-chained) audit log</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 style="color:var(--accent-cyan)">Private Network</h4>
+                    <ul>
+                        <li>Your PC reaches the model only over the firm's Tailscale network</li>
+                        <li>Modesty refuses requests to internal network addresses it was not set up to use (SSRF protection)</li>
+                        <li>Both scopes block access to the secret vault, its master key and SSH keys</li>
+                        <li>Client files stay on firm storage such as the SHATNER share, not in the cloud</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h4>🧭 Firm-Locked Settings</h4>
+            <p>Your PC's Modesty settings come in two layers. The <strong>firm layer</strong> (<code>config.firm.toml</code>) is managed by IT and replaced on every update; your <strong>desk layer</strong> (<code>config.toml</code>) holds your own preferences. Your desk layer can never:</p>
+            <ul>
+                <li>remove a firm deny rule, or weaken a Confirm or Deny rule</li>
+                <li>turn on auto-approve, or unhide a restricted model</li>
+                <li>send your private memory to the shared firm bank</li>
+            </ul>
+            <p>Updates arrive through a <strong>canary → stable</strong> release channel. Your PC checks each update's SHA-256 hash before installing it and rolls back automatically if the new version fails its health check. Every 15 minutes it reports its version and safety settings (no client data) to the Fleet Health board.</p>
+        </div>
+
+        <div class="card">
+            <h4>👤 Human-in-the-Loop (You)</h4>
+            <p>The ultimate guardrail is <strong>you</strong>. Every document, calculation, and recommendation that leaves the firm must be reviewed by a responsible person. Modesty accelerates your work — it does not replace your professional judgment.</p>
+            <p>Key review points:</p>
+            <ul>
+                <li><strong>Numbers:</strong> Cross-check any financial figures against the source document</li>
+                <li><strong>Relationships:</strong> Verify entity relationships (parent, subsidiary, related party) — these are a common failure point (see: the "subsidiary of ParentCo" error that was caught in an audit manual)</li>
+                <li><strong>Tone and Audience:</strong> Ensure the output is appropriate for the intended recipient (client, staff, regulator, etc.)</li>
+                <li><strong>Compliance:</strong> Confirm that the work follows the firm's standards, AICPA requirements, and engagement terms</li>
+            </ul>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+            <h4>📋 When Modesty Stops to Ask (This is a Feature)</h4>
+            <p>When Modesty wants to change a file, run a command, use a plugin or send a message, it stops and shows you exactly what it intends to do. If the task is ambiguous, it should ask you a question instead of guessing.</p>
+            <p><strong>When this happens, read the request and respond promptly and specifically.</strong> Decline anything you don't understand and say why; Modesty will adjust. The pause is a safety feature, not a failure.</p>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 8: WHEN TO USE / AVOID ==================== -->
+    <div id="when-to-use" class="content-section">
+        <h2 class="section-title"><span class="icon">✅</span> When to Use / When to Avoid</h2>
+
+        <div class="two-col">
+            <div class="card" style="border-left: 4px solid var(--accent-green);">
+                <h4 style="color: var(--accent-green);">✅ USE Modesty For:</h4>
+                <ul>
+                    <li>Reviewing and comparing prior-year audit programs and workpapers</li>
+                    <li>Creating engagement letters, document request lists, and audit program templates</li>
+                    <li>Searching the vault for client history, prior positions, or institutional knowledge</li>
+                    <li>Generating folder structures, scripts, and automation tools for recurring tasks</li>
+                    <li>Drafting client emails, internal memos, and status reports (always review before sending)</li>
+                    <li>Parsing bank statements, trial balances, and other structured financial documents</li>
+                    <li>Cross-referencing information across multiple source documents</li>
+                    <li>Creating checklists, project plans, and progress trackers for engagements</li>
+                    <li>Researching accounting standards, tax code, and regulatory requirements (via PageIndex with citable sources)</li>
+                    <li>Documenting processes, procedures, and internal firm knowledge in the vault</li>
+                </ul>
+            </div>
+
+            <div class="card" style="border-left: 4px solid var(--accent-red);">
+                <h4 style="color: var(--accent-red);">❌ DON'T Use Modesty For:</h4>
+                <ul>
+                    <li>Any task requiring a signed CPA opinion, legal attestation, or other licensed professional conclusion (Modesty can <em>prepare</em> the work, but the licensed person must <em>take responsibility</em>)</li>
+                    <li>Final client deliverables without human review (never, ever)</li>
+                    <li>Tasks where the answer has only one right number and there's no tolerance for error (e.g., "What is the exact tax liability for this transaction?" — Modesty can calculate, but the final number must be verified by a person)</li>
+                    <li>Situations where client PII must be handled with minimal exposure (the conversation history is a system log — keep sensitive data out of prompts when possible)</li>
+                    <li>Quick, simple lookups that you could find faster yourself (e.g., "What's the client's address?" — just look it up in the file yourself; don't waste the AI cycle on a fact you could find in 10 seconds)</li>
+                    <li>Any legal matter requiring attorney-client privilege (do not involve the AI in privileged communications)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h4>⚖️ The "Use Your Judgment" Zone</h4>
+            <p>Some tasks are great for Modesty with proper oversight, and others are not. When in doubt, ask yourself:</p>
+            <ul>
+                <li><strong>If I give Modesty this task, can I easily review the output?</strong> If yes, it's probably fine. If the output would be a 200-page analysis that you'd have to read cover to cover anyway, the time savings are minimal.</li>
+                <li><strong>Does the task benefit from the vault's prior knowledge?</strong> If the answer is "look up one fact in one file," that's a simple lookup. If the answer is "synthesize information from 15 documents across 5 years," that's Modesty's sweet spot.</li>
+                <li><strong>Is there a deadline pressure that justifies using the AI shortcut, or is there time for full human processing?</strong> Both are valid — just be intentional about which you're choosing and why.</li>
+            </ul>
+        </div>
+
+        <div class="card" style="margin-top:15px;">
+            <h4>📊 Efficiency Spectrum: When Modesty Adds the Most Value</h4>
+            <div class="two-col" style="margin-top:15px;">
+                <div>
+                    <p class="badge amber" style="font-size:1em;">LOW AI Value — Pure Lookups</p>
+                    <ul>
+                        <li>"What is the client's phone number?"</li>
+                        <li>"Where is this file located?"</li>
+                        <li>"What's the EIN for this entity?"</li>
+                    </ul>
+                    <p style="color:var(--text-muted);font-size:0.9em;">These are simple lookups — 30 seconds in the file. The overhead of prompting Modesty may exceed the time saved.</p>
+                </div>
+                <div>
+                    <p class="badge green" style="font-size:1em;">HIGH AI Value — Synthesis & Creation</p>
+                    <ul>
+                        <li>"Compare 5 years of audit programs and create a 2026 manual with all phases, account numbers, and client communication templates"</li>
+                        <li>"Parse 12 months of bank statements and create reconciliation workpapers for all 8 accounts"</li>
+                        <li>"Search the vault for every instance where this client has taken a specific tax position and summarize the rationale, year, and outcome"</li>
+                    </ul>
+                    <p style="color:var(--text-muted);font-size:0.9em;">These would take hours or days of human research. Modesty can do the heavy lifting in minutes, leaving you to review and refine.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 9: GLOSSARY & FAQ ==================== -->
+    <div id="glossary" class="content-section">
+        <h2 class="section-title"><span class="icon">📖</span> Glossary & FAQ</h2>
+
+        <h3 style="color:var(--accent-cyan); margin:20px 0 15px;">Key Terms</h3>
+        
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Onyx / Modesty</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>Onyx Intelligence Systems is the company. <strong>Modesty</strong> is its product: the AI agent platform and runtime. On your PC it is the Modesty desktop app; underneath is a single program that runs the agent loop, applies the safety rules, keeps the audit log and talks to the model.</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Barbatos</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>Onyx's own inference engine: the program that actually runs the AI model on the GPU. It replaced an earlier engine called Basalt. In production it runs on one NVIDIA RTX PRO 6000 (96 GB) in the machine <em>onyx-linux</em>, and your PC reaches it through the front door at <code>onyx-linux:8010</code>.</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Qwen4-35B-A3B</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>The AI model staff use. "35B" means about 35 billion parameters in total; "A3B" means only about 3 billion are active for each word it writes. It is a Mixture-of-Experts model: many specialist sub-networks, of which only a few are used at a time, which makes it fast for its size.</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Scope (Accounting / General)</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>A workspace with its own rules. Use <strong>Accounting</strong> for client work: it adds the client tools (<code>bearden_clients</code>). <strong>General</strong> is for everything else. Both are marked <code>no_rsi_export</code>, so nothing you do in them is used to train models.</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Confirm / Deny Policy</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>The rule set that decides what Modesty may do without asking. On staff PCs it is strict: writes, commands, plugin calls and messages all need your approval, and a fixed list of destructive commands is always denied. The firm sets these rules; your desk settings cannot loosen them.</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Hindsight Memory</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>Modesty's long-term memory. Each desk has a private bank (<code>staff-&lt;computer name&gt;</code>), and everyone can read the shared firm bank (<code>firm-shared</code>). New memories go to your private bank.</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Plugins (MCP)</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>Add-on tools Modesty can call: openaccountants (tax and accounting guidance), anydoc-mcp (document conversion and OCR), zvec-grep (search by meaning), cua-history (read-only workstation history), bearden_clients (Accounting scope only) and hermes-sage50 (read-only Sage 50, authorized machines only).</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>SHATNER</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>The firm and team server. It hosts the team wiki, the Gitea code server, the task board, and <code>\\SHATNER\M\modesty-deploy</code>, the release share Modesty updates come from. Engagement files on its <code>M:</code> share (for example <code>\\SHATNER\M\Microsoft Office\ExcelData\</code>) stay on firm storage.</p>
+            </div>
+        </div>
+
+        <div class="collapsible">
+            <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                <h4>Muse / Hermes Agent (historical)</h4>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="collapsible-body">
+                <p>The earlier setup: the firm's instance of Hermes Agent (by Nous Research), used through Discord and Telegram, with an Obsidian "vault", PageIndex and Docling on a server called Forge (RTX 5090, Qwen 3.6 27B under vLLM). It is out of date and Modesty replaced it for staff. A few names survive, such as the <code>hermes-sage50</code> plugin. (The RTX 3090 test machine today is called <em>fenrir</em>.)</p>
+            </div>
+        </div>
+
+        <h3 style="color:var(--accent-cyan); margin:30px 0 15px;">Frequently Asked Questions</h3>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: Can Modesty replace my job?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>No. Absolutely not.</strong> Modesty is a force multiplier — it makes you more productive, but it does not replace the professional judgment, client relationships, ethical responsibility, or licensed expertise that defines your role. Every output from Modesty must be reviewed and signed off by the appropriate person. Modesty handles the "heavy lifting" of research, organization, and drafting. You handle the judgment, the relationships, and the responsibility.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: Is my client data safe?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>Yes, with proper handling.</strong> The model runs on the firm's own GPU and your PC reaches it only over the private network. No client data is sent to cloud AI providers, and the Accounting and General scopes are never used for training. However: conversations are stored in session history and every action is in the audit log, so keep PII and highly sensitive information out of your prompts when possible. Work with sensitive data in files, not in messages.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: Can I use Modesty to write my own reports?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>Yes, with review.</strong> Modesty can draft emails, memos, engagement letters, and reports. It's excellent at formatting, structure, and following templates. But you are the author of record. Review for tone, accuracy, and appropriateness before anything goes out.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: What if Modesty makes a mistake I don't catch?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>This is why review and sign-off matters.</strong> The liability and professional responsibility rests with the person who puts their name on the work. Modesty provides a tool, not a guarantee. The firm's standard of review — checking numbers, verifying sources, applying professional skepticism — applies to Modesty's output just as it applies to a junior staff member's work. In fact, <em>more</em> rigor may be needed because Modesty can produce large volumes of work quickly, and fatigue from reviewing 50 pages of AI-drafted content is real.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: How do I communicate with Modesty?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>Through the Modesty desktop app on your PC.</strong> Open it from the Start menu or desktop, choose the Accounting or General scope, and type your task. In Excel, use the Modesty task pane. For complex, multi-part work, stay in one session so Modesty keeps the context. Questions about Modesty itself go to Jeff.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: Can I use Modesty for non-work things?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>Use your judgment.</strong> Modesty is firm property, built for firm work. Casual, non-work queries waste compute resources and may expose the system to unnecessary risk. If you have a non-work question, use a personal chatbot. Modesty is for professional tasks.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: How do I learn to use Modesty better?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>Start small, then scale up.</strong> Begin with a task you know the answer to and see how Modesty performs. Read this guide in its entirety. Watch how more experienced users phrase their requests. The key skills are: (1) being specific about what you want, (2) providing context, and (3) reviewing the output critically. The more you use Modesty, the better you'll get at crafting effective prompts.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: What is "Onyx Intelligence Systems" and how does it relate to Modesty?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>Onyx Intelligence Systems is the company that builds Modesty, co-founded by Jeff (the owner).</strong> Bearden Accounting is the "reference implementation" — the first client for Onyx's packaged AI infrastructure. The knowledge, tools, and processes built for Modesty at Bearden are being productized for other small and mid-market businesses. Onyx is how the firm's investment in AI becomes a revenue-generating service line.
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <div class="faq-question" onclick="toggleFaq(this)">
+                Q: Can Modesty create presentations, diagrams, or visual content?
+                <span class="arrow" style="margin-left:auto;">+</span>
+            </div>
+            <div class="faq-answer">
+                <strong>Yes, with limitations.</strong> Modesty can generate images via an image generation model, create SVG diagrams (architecture, network, org charts), draft PowerPoint slide content, and produce formatted markdown that can be converted to slides or reports. For complex visual deliverables, the output is a starting point that benefits from human refinement in the actual presentation software.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+    <p><strong>Bearden Accounting Firm · Onyx Intelligence Systems</strong></p>
+    <p>This document is for internal use only. All staff members should read and understand these guidelines before working with Modesty.</p>
+    <p style="margin-top:10px; font-size:0.8em; color:var(--text-muted);">Version 2.0 · Updated 2026-12-11 for Modesty (v1.0 of 2026-05-14 covered Muse) · Under direction of Jeff (owner)</p>
+</div>
+
+<!-- Scroll to top button -->
+<button class="scroll-top" id="scrollTopBtn" onclick="window.scrollTo({top:0, behavior:'smooth'})">↑</button>
+
+<script>
+    // Section Navigation
+    function showSection(sectionId, navElement) {
+        // Hide all sections
+        document.querySelectorAll('.content-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        
+        // Show the selected section
+        document.getElementById(sectionId).classList.add('active');
+        
+        // Update active nav
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        
+        if (navElement) {
+            navElement.classList.add('active');
+        }
+        
+        // Scroll to top of content
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    // Collapsible Sections
+    function toggleCollapsible(header) {
+        const body = header.nextElementSibling;
+        const isOpen = body.classList.contains('show');
+        
+        if (isOpen) {
+            body.classList.remove('show');
+            header.classList.remove('open');
+        } else {
+            body.classList.add('show');
+            header.classList.add('open');
+        }
+    }
+
+    // FAQ Toggle
+    function toggleFaq(questionElement) {
+        const answer = questionElement.nextElementSibling;
+        const arrow = questionElement.querySelector('.arrow');
+        
+        if (answer.classList.contains('show')) {
+            answer.classList.remove('show');
+            if (arrow) arrow.textContent = '+';
+        } else {
+            answer.classList.add('show');
+            if (arrow) arrow.textContent = '−';
+        }
+    }
+
+    // Scroll to top button visibility
+    window.addEventListener('scroll', function() {
+        const btn = document.getElementById('scrollTopBtn');
+        if (window.scrollY > 300) {
+            btn.classList.add('show');
+        } else {
+            btn.classList.remove('show');
+        }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Press 1-9 or 0 to navigate sections
+        const sections = ['intro', 'not-chatbot', 'capabilities', 'workflow', 'prompting', 'risks', 'guardrails', 'when-to-use', 'glossary'];
+        
+        let sectionIndex = -1;
+        if (e.key >= '1' && e.key <= '9') {
+            sectionIndex = parseInt(e.key) - 1;
+        } else if (e.key === '0') {
+            sectionIndex = 9; // glossary
+        }
+        
+        if (sectionIndex >= 0 && sectionIndex < sections.length) {
+            e.preventDefault();
+            const navItems = document.querySelectorAll('.nav-item');
+            if (navItems[sectionIndex]) {
+                showSection(sections[sectionIndex], navItems[sectionIndex]);
+            }
+        }
+        
+        // Press 'h' to show intro (home)
+        if (e.key === 'h' || e.key === 'H') {
+            if (window.scrollY < 100) { // Only when near top
+                showSection('intro', document.querySelector('.nav-item'));
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

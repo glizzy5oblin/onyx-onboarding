@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How a Language Model Is Born</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#06080a;
+    --panel:#0c1013;
+    --panel-2:#10161a;
+    --line:#1c262c;
+    --line-bright:#26343c;
+    --ink:#d7e2e6;
+    --ink-dim:#8295a0;
+    --ink-faint:#56666e;
+    --teal:#2ee6c0;
+    --teal-dim:#1a8a76;
+    --amber:#f0a830;
+    --amber-dim:#8a6118;
+    --red:#ff5d57;
+    --blue:#4ea8ff;
+    --glass:rgba(46,230,192,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(ellipse 90% 60% at 50% -10%, rgba(46,230,192,.06), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 90% 20%, rgba(240,168,48,.04), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Archivo',sans-serif;
+    line-height:1.6;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+    background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 3px);
+    opacity:.5;mix-blend-mode:overlay;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 22px;position:relative;z-index:2}
+
+  /* ---------- HERO ---------- */
+  header{
+    padding:90px 0 50px;border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .kicker{
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.4em;
+    text-transform:uppercase;color:var(--teal);margin-bottom:24px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .kicker::before{content:"";width:32px;height:1px;background:var(--teal)}
+  .blink{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:blink 1.6s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+  h1{
+    font-size:clamp(38px,7vw,76px);font-weight:900;line-height:.98;letter-spacing:-.02em;
+    margin-bottom:24px;
+  }
+  h1 .grow{
+    background:linear-gradient(100deg,var(--teal),#8ff0dd);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-style:italic;
+  }
+  .lede{font-size:clamp(16px,2.2vw,20px);color:var(--ink-dim);max-width:640px}
+  .lede b{color:var(--ink);font-weight:600}
+
+  /* ---------- SECTION SCAFFOLD ---------- */
+  section{padding:64px 0;border-bottom:1px solid var(--line)}
+  .sec-no{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal-dim);letter-spacing:.3em}
+  h2{font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:-.015em;margin:10px 0 18px;line-height:1.05}
+  h3{font-size:20px;font-weight:700;margin:30px 0 10px;color:var(--ink)}
+  p{margin-bottom:16px;color:var(--ink-dim)}
+  p b,p strong{color:var(--ink);font-weight:600}
+  .term{
+    color:var(--teal);font-weight:600;
+    border-bottom:1px dotted var(--teal-dim);cursor:help;
+  }
+  .big-term{color:var(--amber);font-weight:700}
+  em{color:var(--ink);font-style:italic}
+
+  /* ---------- PANELS ---------- */
+  .panel{
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line-bright);border-radius:14px;
+    padding:26px;margin:26px 0;position:relative;
+    box-shadow:0 18px 50px -28px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.02);
+  }
+  .panel::before{
+    content:attr(data-label);position:absolute;top:-9px;left:20px;
+    font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.25em;
+    text-transform:uppercase;color:var(--ink-faint);background:var(--bg);padding:0 10px;
+  }
+  .ctrl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+  button{
+    font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.08em;
+    text-transform:uppercase;background:#0d161a;color:var(--teal);
+    border:1px solid var(--teal-dim);border-radius:8px;padding:11px 18px;cursor:pointer;
+    transition:.18s;font-weight:500;
+  }
+  button:hover{background:var(--teal);color:#04110d;box-shadow:0 0 18px rgba(46,230,192,.35)}
+  button:active{transform:translateY(1px)}
+  button.ghost{color:var(--ink-dim);border-color:var(--line-bright)}
+  button.ghost:hover{background:var(--panel-2);color:var(--ink);box-shadow:none}
+  button:disabled{opacity:.3;cursor:not-allowed}
+  input[type=text]{
+    font-family:'JetBrains Mono',monospace;font-size:14px;background:#05090b;
+    color:var(--ink);border:1px solid var(--line-bright);border-radius:8px;
+    padding:11px 14px;width:100%;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--teal-dim);box-shadow:0 0 0 3px var(--glass)}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:4px;background:var(--line-bright);border-radius:4px;flex:1;min-width:140px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--amber);cursor:pointer;box-shadow:0 0 12px rgba(240,168,48,.5)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border:none;border-radius:50%;background:var(--amber);cursor:pointer}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .readout{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--amber)}
+
+  /* ---------- LIFECYCLE ---------- */
+  .stages{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+  .stage-chip{
+    flex:1;min-width:84px;text-align:center;padding:12px 6px;border-radius:9px;
+    border:1px solid var(--line-bright);background:#0a1013;cursor:pointer;transition:.18s;
+  }
+  .stage-chip .sn{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-faint);display:block}
+  .stage-chip .st{font-size:13px;font-weight:700;color:var(--ink-dim);margin-top:3px}
+  .stage-chip:hover{border-color:var(--teal-dim)}
+  .stage-chip.active{background:linear-gradient(180deg,rgba(46,230,192,.14),rgba(46,230,192,.03));border-color:var(--teal)}
+  .stage-chip.active .st{color:var(--teal)}
+  .stage-chip.active .sn{color:var(--teal-dim)}
+  .stage-body{min-height:120px;border-top:1px solid var(--line);margin-top:14px;padding-top:16px}
+  .stage-body h4{font-size:17px;color:var(--ink);margin-bottom:8px}
+  .stage-body .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);display:inline-block;margin-bottom:10px;border:1px solid var(--amber-dim);padding:2px 8px;border-radius:5px}
+  .stage-body p{margin-bottom:0;color:var(--ink-dim)}
+
+  /* ---------- TRAINING LOOP ---------- */
+  .loop-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:620px){.loop-grid{grid-template-columns:1fr}}
+  .loop-step{
+    border:1px solid var(--line-bright);border-radius:10px;padding:16px;background:#0a0f12;
+    transition:.25s;position:relative;opacity:.45;
+  }
+  .loop-step.lit{opacity:1;border-color:var(--teal);background:linear-gradient(180deg,rgba(46,230,192,.08),#0a0f12);box-shadow:0 0 24px -6px rgba(46,230,192,.3)}
+  .loop-step .ls-n{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal-dim)}
+  .loop-step .ls-t{font-weight:700;font-size:15px;margin:4px 0 6px;color:var(--ink)}
+  .loop-step .ls-d{font-size:13px;color:var(--ink-dim);line-height:1.45}
+  .loop-step.lit .ls-n{color:var(--teal)}
+  .loss-bar-wrap{margin:8px 0 4px}
+  .loss-track{height:26px;background:#05090b;border:1px solid var(--line-bright);border-radius:6px;overflow:hidden;position:relative}
+  .loss-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--amber));width:100%;transition:width .5s cubic-bezier(.4,0,.2,1)}
+  .loss-num{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
+  .knobs{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+  .knob{width:14px;height:14px;border-radius:50%;background:#1a2228;border:1px solid var(--line-bright);transition:.3s}
+
+  /* ---------- TOKENIZER ---------- */
+  .tok-out{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px;min-height:36px}
+  .tok{
+    font-family:'JetBrains Mono',monospace;font-size:13px;padding:5px 9px;border-radius:6px;
+    background:rgba(46,230,192,.1);border:1px solid var(--teal-dim);color:var(--teal);
+    animation:pop .25s ease both;
+  }
+  .tok .id{font-size:9px;color:var(--ink-faint);display:block;text-align:center;margin-top:1px}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* ---------- PREDICTION / TEMPERATURE ---------- */
+  .pred-row{display:flex;align-items:center;gap:10px;margin:7px 0}
+  .pred-label{font-family:'JetBrains Mono',monospace;font-size:13px;width:90px;color:var(--ink);text-align:right}
+  .pred-track{flex:1;height:18px;background:#05090b;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+  .pred-fill{height:100%;background:linear-gradient(90deg,var(--teal-dim),var(--teal));transition:width .4s ease;border-radius:5px}
+  .pred-pct{font-family:'JetBrains Mono',monospace;font-size:12px;width:48px;color:var(--ink-dim)}
+
+  /* ---------- GROKKING CHART ---------- */
+  .chart-wrap{position:relative;margin-top:14px}
+  svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:18px;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:12px}
+  .legend span{display:flex;align-items:center;gap:7px;color:var(--ink-dim)}
+  .legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+  .grok-readout{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-dim);margin-top:8px}
+  .grok-readout b{color:var(--amber)}
+
+  /* ---------- POS ENCODING ---------- */
+  .pe-info{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-dim);margin-top:6px}
+
+  /* ---------- CALLOUT ---------- */
+  .callout{
+    border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(240,168,48,.06),transparent);
+    padding:18px 22px;margin:28px 0;border-radius:0 10px 10px 0;
+  }
+  .callout .ct{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
+  .callout p{color:var(--ink);margin:0}
+  .callout.teal{border-color:var(--teal);background:linear-gradient(90deg,rgba(46,230,192,.06),transparent)}
+  .callout.teal .ct{color:var(--teal)}
+
+  .tweet{
+    font-family:'JetBrains Mono',monospace;background:#0a0f12;border:1px solid var(--line-bright);
+    border-radius:10px;padding:18px 20px;margin:22px 0;
+  }
+  .tweet .tw-meta{font-size:11px;color:var(--ink-faint);margin-bottom:8px}
+  .tweet .tw-body{font-size:15px;color:var(--ink);line-height:1.5}
+
+  footer{padding:60px 0 80px;text-align:center;color:var(--ink-faint);font-family:'JetBrains Mono',monospace;font-size:12px}
+  footer .blink{display:inline-block;margin-right:8px;vertical-align:middle}
+
+  /* tooltip */
+  #tip{position:fixed;z-index:99;max-width:280px;background:#0a0f12;border:1px solid var(--teal-dim);
+    border-radius:8px;padding:10px 13px;font-size:13px;color:var(--ink);line-height:1.45;
+    box-shadow:0 12px 40px -10px rgba(0,0,0,.9);pointer-events:none;opacity:0;transition:opacity .12s;font-family:'Archivo',sans-serif}
+  #tip .tt{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal);display:block;margin-bottom:3px;letter-spacing:.05em}
+
+  .toc{position:fixed;left:max(12px,calc(50% - 600px));top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:9px}
+  @media(max-width:1180px){.toc{display:none}}
+  .toc a{width:9px;height:9px;border-radius:50%;border:1px solid var(--line-bright);background:transparent;transition:.2s;cursor:pointer}
+  .toc a:hover{border-color:var(--teal)}
+  .toc a.on{background:var(--teal);border-color:var(--teal);box-shadow:0 0 10px var(--teal)}
+
+  /* ===== shared additions for new sections ===== */
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+  .seg button{padding:8px 14px}
+  .seg button.on{background:var(--teal);color:#04110d;box-shadow:0 0 18px rgba(46,230,192,.35)}
+  .hint{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-faint);margin-top:10px}
+
+  /* attention grid */
+  .attn-wrap{overflow-x:auto}
+  .attn-grid{display:inline-grid;gap:4px;margin-top:6px}
+  .attn-cell{width:54px;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;font-size:11px;color:#04110d;font-weight:700;transition:.2s;cursor:default}
+  .attn-lbl{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;height:38px}
+  .attn-lbl.q{cursor:pointer;border-radius:6px;padding:0 8px}
+  .attn-lbl.q:hover{color:var(--teal)}
+  .attn-lbl.q.sel{background:rgba(46,230,192,.12);color:var(--teal)}
+  .attn-corner{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ink-faint);display:flex;align-items:flex-end;justify-content:flex-end;padding:3px}
+
+  /* sampling cut state */
+  .pred-row.cut{opacity:.32}
+  .pred-row.cut .pred-fill{background:#3a4248!important}
+  .pred-row.cut .pred-label{text-decoration:line-through;color:var(--ink-faint)}
+  .pred-tag{font-family:'JetBrains Mono',monospace;font-size:9px;margin-left:7px;padding:1px 5px;border-radius:4px}
+  .pred-tag.keep{background:rgba(46,230,192,.15);color:var(--teal)}
+  .pred-tag.drop{background:rgba(255,93,87,.12);color:var(--red)}
+
+  /* kv cache grid */
+  .kv-grid{display:grid;gap:3px;margin:10px 0}
+  .kv-cell{height:26px;border-radius:4px;background:#0a1013;border:1px solid var(--line-bright);transition:.18s}
+  .kv-cell.cached{background:rgba(78,168,255,.18);border-color:#4ea8ff}
+  .kv-cell.compute{background:var(--amber);border-color:var(--amber);box-shadow:0 0 12px rgba(240,168,48,.5)}
+  .kv-cell.done{background:rgba(46,230,192,.14);border-color:var(--teal-dim)}
+  .kv-tok{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-dim);text-align:center;height:16px}
+  .kv-cols{display:grid;gap:3px;margin-bottom:4px}
+  .counter-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+  .counter{flex:1;min-width:150px;border:1px solid var(--line-bright);border-radius:9px;padding:12px 14px;background:#0a0f12}
+  .counter .cn-t{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+  .counter .cn-v{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;margin-top:4px}
+  .counter.no .cn-v{color:var(--red)}.counter.yes .cn-v{color:var(--teal)}
+
+  /* quantization */
+  .vram-bar{height:30px;background:#05090b;border:1px solid var(--line-bright);border-radius:7px;overflow:hidden;position:relative;margin:6px 0}
+  .vram-fill{height:100%;background:linear-gradient(90deg,var(--teal-dim),var(--teal));width:0;transition:width .5s cubic-bezier(.3,.8,.2,1)}
+  .vram-fill.over{background:linear-gradient(90deg,var(--amber-dim),var(--red))}
+  .vram-cap{position:absolute;top:0;bottom:0;border-right:2px dashed var(--ink-dim);}
+  .vram-cap span{position:absolute;top:-1px;left:6px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-dim)}
+  .q-readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+  .q-stat{border:1px solid var(--line-bright);border-radius:9px;padding:12px;background:#0a0f12}
+  .q-stat .qs-t{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-faint);letter-spacing:.12em;text-transform:uppercase}
+  .q-stat .qs-v{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:var(--ink);margin-top:4px}
+  .q-levels-viz{display:flex;gap:2px;height:46px;align-items:flex-end;margin-top:8px}
+  .q-level{flex:1;background:var(--teal-dim);border-radius:2px 2px 0 0;transition:.3s}
+
+  /* flowchart (tool use, RAG) */
+  .flowsvg{width:100%;height:auto;display:block}
+  .flow-cap{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink-dim);margin-top:12px;min-height:40px;border-left:2px solid var(--teal-dim);padding:6px 0 6px 12px;background:rgba(46,230,192,.04)}
+  .flow-cap b{color:var(--teal)}
+  .codecard{font-family:'JetBrains Mono',monospace;font-size:12px;background:#05090b;border:1px solid var(--line-bright);border-radius:8px;padding:12px 14px;margin-top:12px;white-space:pre-wrap;color:var(--ink-dim);line-height:1.5}
+  .codecard .ky{color:#4ea8ff}.codecard .st{color:#8ff0dd}.codecard .nm{color:var(--amber)}
+
+  /* approach cards */
+  .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+  @media(max-width:640px){.cards3{grid-template-columns:1fr}}
+  .acard{border:1px solid var(--line-bright);border-radius:11px;padding:16px;background:#0a0f12;cursor:pointer;transition:.2s}
+  .acard:hover{border-color:var(--teal-dim);transform:translateY(-2px)}
+  .acard.on{border-color:var(--teal);background:linear-gradient(180deg,rgba(46,230,192,.08),#0a0f12);box-shadow:0 0 24px -8px var(--teal)}
+  .acard h4{font-size:15px;color:var(--ink);margin-bottom:6px}
+  .acard .ic{font-size:22px;margin-bottom:6px}
+  .acard p{font-size:12.5px;margin:0;color:var(--ink-faint)}
+  .rec-box{margin-top:14px;border:1px solid var(--teal-dim);background:rgba(46,230,192,.06);border-radius:9px;padding:14px 16px;font-size:14px;color:var(--ink)}
+  .rec-box b{color:var(--teal)}
+
+  /* chain of thought */
+  .cot-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:640px){.cot-cols{grid-template-columns:1fr}}
+  .cot-col{border:1px solid var(--line-bright);border-radius:10px;padding:14px;background:#0a0f12}
+  .cot-col h4{font-size:13px;font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+  .cot-col.bad h4{color:var(--red)}.cot-col.good h4{color:var(--teal)}
+  .cot-stream{font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.7;min-height:130px;color:var(--ink-dim)}
+  .cot-tok{opacity:0;animation:pop .3s ease forwards}
+  .cot-verdict{font-family:'JetBrains Mono',monospace;font-size:13px;margin-top:10px;font-weight:700}
+  .cot-col.bad .cot-verdict{color:var(--red)}.cot-col.good .cot-verdict{color:var(--teal)}
+</style>
+</head>
+<body>
+
+<div id="tip"></div>
+<nav class="toc" id="toc"></nav>
+
+<header>
+  <div class="wrap">
+    <div class="kicker"><span class="blink"></span> Field Manual · Onyx Intelligence</div>
+    <h1>How a Language Model<br>Is <span class="grow">Born</span></h1>
+    <p class="lede">An AI isn't <b>built</b> like a bridge — it's <b>grown</b>. You set up the conditions and a few billion knobs find their own settings. This is the whole life cycle: the genome, the gestation, the raising, and the part nobody can fully explain.</p>
+  </div>
+</header>
+
+<!-- ============ 1. THE TWEET ============ -->
+<section id="s0">
+  <div class="wrap">
+    <div class="sec-no">00 / THE PREMISE</div>
+    <h2>"We still have no satisfying theory for why AI works."</h2>
+    <p>This is true, and it's the thread running through everything below. We design the <span class="term" data-tt="The body plan — the fixed shape of the network before any learning happens.">architecture</span> and we write the <span class="term" data-tt="The repeated guess → measure error → assign blame → nudge cycle that does the learning.">training loop</span>. Both are simple enough to explain on a napkin. But the loop then <em>grows</em> something whose internal logic we have to reverse-engineer afterward, like biologists studying an organism we didn't actually design.</p>
+    <div class="tweet">
+      <div class="tw-meta">@mandylu · 49K views</div>
+      <div class="tw-body">we still have no satisfying theory for why AI works</div>
+    </div>
+    <p>We built the womb. We don't fully understand the kid. Keep that in your back pocket — every interactive panel below is simple, and yet the thing they add up to is still a partial mystery.</p>
+  </div>
+</section>
+
+<!-- ============ 2. LIFECYCLE ============ -->
+<section id="s1">
+  <div class="wrap">
+    <div class="sec-no">01 / THE LIFE CYCLE</div>
+    <h2>From random noise to working mind</h2>
+    <p>A model passes through distinct stages. Tap each one.</p>
+    <div class="panel" data-label="lifecycle · interactive">
+      <div class="stages" id="stages"></div>
+      <div class="stage-body" id="stageBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. ARCHITECTURE / GENOME ============ -->
+<section id="s2">
+  <div class="wrap">
+    <div class="sec-no">02 / THE GENOME</div>
+    <h2>Architecture &amp; the billions of knobs</h2>
+    <p>Before anything learns, you write the body plan — the <span class="big-term">architecture</span>. For a language model that's a <span class="term" data-tt="A stack of layers, each mostly giant matrix multiplications plus the attention mechanism that lets every token look at every other token.">Transformer</span>: a stack of layers, mostly piles of multiplication plus <span class="term" data-tt="The mechanism that lets every word weigh every other word when forming its representation. The reason 'dog bites man' ≠ 'man bites dog'.">attention</span>. The architecture is just the <em>shape</em>. It's empty.</p>
+    <p>The thing that actually gets filled in is the <span class="big-term">parameters</span> — also called <span class="term" data-tt="The trainable numbers. Each is a tiny knob; training is the search for good settings across billions of them.">weights</span>. Picture each as a tiny knob. A frontier model has <b>hundreds of billions</b> of them. Nobody hand-sets these. There are far too many, and we don't know the right values anyway.</p>
+    <div class="panel" data-label="initialization · interactive">
+      <p style="margin-bottom:6px"><b>Conception: random initialization.</b> At birth, every knob is random noise. The model knows <em>nothing</em> — feed it text and you get gibberish. Hit the button and watch noise (left) get searched into a structured, working configuration (right). That search is the entire job of training.</p>
+      <div class="ctrl-row"><button id="initBtn">▶ Run the search</button><span class="readout" id="initStatus">state: random noise</span></div>
+      <canvas id="weightCanvas" width="860" height="120" style="width:100%;border:1px solid var(--line-bright);border-radius:8px;background:#05090b"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. TOKENIZER ============ -->
+<section id="s3">
+  <div class="wrap">
+    <div class="sec-no">03 / WHAT IT EATS</div>
+    <h2>Tokens — the model's senses</h2>
+    <p>The model can't read letters. Text is chopped into <span class="big-term">tokens</span> — subword chunks — by a <span class="term" data-tt="The component that splits text into vocabulary chunks and maps each to an ID number.">tokenizer</span> using a fixed <span class="term" data-tt="The finite set of tokens the model knows — typically ~50k–200k chunks.">vocabulary</span>. Each token becomes an <span class="term" data-tt="A vector of numbers representing a token's meaning in the model's internal space.">embedding</span> — a vector of numbers. The model's entire sensory world is: numbers in, numbers out.</p>
+    <div class="panel" data-label="tokenizer · interactive">
+      <p style="margin-bottom:10px">Type anything. Watch it shatter into tokens. Notice long or rare words ("underspecified") split into several chunks while common words stay whole.</p>
+      <input type="text" id="tokInput" value="underspecified models grow, they aren't built" spellcheck="false">
+      <div class="tok-out" id="tokOut"></div>
+      <div class="readout" id="tokCount" style="margin-top:10px"></div>
+    </div>
+    <p class="pe-info" style="color:var(--ink-faint)">Note: this is a simplified illustrative tokenizer. Real ones (BPE / byte-level) learn their splits statistically from data — but the behavior is the same: common stuff = one token, rare stuff = many.</p>
+  </div>
+</section>
+
+<!-- ============ 5. POSITIONAL ENCODING ============ -->
+<section id="s4">
+  <div class="wrap">
+    <div class="sec-no">04 / GIVING IT A SENSE OF ORDER</div>
+    <h2>Positional encoding — the sine/cosine trick</h2>
+    <p>Attention reads all tokens at once, in parallel. That's what makes it fast — and it means the model is natively <em>order-blind</em>. So you inject position with <span class="big-term">positional encoding</span>: for each slot in the sequence, a fingerprint made of <span class="term" data-tt="Sinusoids of many frequencies. The provable nice property: position p+k is a fixed linear transform of position p — so 'k apart' looks the same everywhere.">sine &amp; cosine waves</span> of many frequencies, added to the token's embedding.</p>
+    <div class="panel" data-label="positional encoding · interactive">
+      <p style="margin-bottom:10px">Each <b>row</b> = a position in the sentence. Each <b>column</b> = a frequency. The pattern down any column is a sine wave; every row gets a unique fingerprint. Drag to change sequence length.</p>
+      <div class="ctrl-row"><span class="mono" style="color:var(--ink-dim);font-size:12px">positions</span><input type="range" id="peLen" min="8" max="40" value="24"><span class="readout" id="peLenVal">24</span></div>
+      <canvas id="peCanvas" width="860" height="280" style="width:100%;border:1px solid var(--line-bright);border-radius:8px;background:#05090b"></canvas>
+    </div>
+    <div class="callout">
+      <div class="ct">The honest footnote</div>
+      <p>The sin/cos choice has a genuinely elegant property (relative positions shift cleanly). But the 2017 authors admitted learned encodings tested about the same — they picked sinusoidal on a <em>maybe</em>-it-generalizes-longer hunch. Most big models now use <b>RoPE</b> instead. The trig survived in a new costume. "Works, and we chose it because it felt right" — same flavor as the tweet.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. TRAINING LOOP ============ -->
+<section id="s5">
+  <div class="wrap">
+    <div class="sec-no">05 / GESTATION — THE IMPORTANT PART</div>
+    <h2>The training loop</h2>
+    <p>The objective is almost stupidly simple, repeated a trillion times: <span class="big-term">predict the next token</span>. Show it "The cat sat on the —" and ask what's next. It's <span class="term" data-tt="The data labels itself — the correct next token is just the next word already in the text. No human labeling.">self-supervised</span>: the answer is already in the data.</p>
+    <p>One step has four moves. Press <b>Step</b> to walk through them, or <b>Run</b> to watch the <span class="term" data-tt="One scalar measuring how surprised-and-wrong the model was. Cross-entropy. The entire mind is shaped by driving this one number down.">loss</span> fall as the knobs settle.</p>
+    <div class="panel" data-label="training loop · interactive">
+      <div class="ctrl-row">
+        <button id="stepBtn">▶ Step</button>
+        <button id="runBtn">▶▶ Run</button>
+        <button id="resetBtn" class="ghost">⟲ Reset</button>
+        <span class="readout" id="epochReadout">step 0 · loss —</span>
+      </div>
+      <div class="loop-grid">
+        <div class="loop-step" id="step1"><div class="ls-n">01 · forward pass</div><div class="ls-t">Guess the next token</div><div class="ls-d">Tokens flow through every layer; knobs multiply; out comes a <span class="mono">probability distribution</span> over the vocabulary. Early on: garbage.</div></div>
+        <div class="loop-step" id="step2"><div class="ls-n">02 · loss</div><div class="ls-t">Measure the wrongness</div><div class="ls-d">Compare guess to the real next token. <span class="mono">Cross-entropy</span> = one number for how confidently wrong it was.</div></div>
+        <div class="loop-step" id="step3"><div class="ls-n">03 · backpropagation</div><div class="ls-t">Assign the blame</div><div class="ls-d">Run the error <em>backward</em>. For every knob: "you pushed it wrong by <span class="mono">this</span> much." Blame at massive scale, via the chain rule.</div></div>
+        <div class="loop-step" id="step4"><div class="ls-n">04 · gradient descent</div><div class="ls-t">Nudge every knob</div><div class="ls-d">The <span class="mono">optimizer</span> (Adam) nudges each knob a tiny step toward less error. Step size = <span class="mono">learning rate</span>. One nudge is nothing. A billion nudges is a mind.</div></div>
+      </div>
+      <div class="loss-bar-wrap">
+        <div class="mono" style="font-size:11px;color:var(--ink-faint);margin-bottom:5px">LOSS — how surprised &amp; wrong (drive this down)</div>
+        <div class="loss-track"><div class="loss-fill" id="lossFill"></div><div class="loss-num" id="lossNum">4.50</div></div>
+      </div>
+      <div class="knobs" id="knobs"></div>
+    </div>
+    <div class="callout teal">
+      <div class="ct">What just happened</div>
+      <p>Guess → measure wrongness → assign blame → nudge. That's the whole of learning. The intelligence — grammar, facts, reasoning, code — is an <b>emergent side effect</b> of getting really, really good at one boring game: guess the next word.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. PREDICTION + TEMPERATURE ============ -->
+<section id="s6">
+  <div class="wrap">
+    <div class="sec-no">06 / WALKING ON ITS OWN</div>
+    <h2>Inference &amp; temperature</h2>
+    <p>When you chat with the trained model, that's <span class="big-term">inference</span>. The knobs are frozen — it's done learning, it's an adult. It generates <span class="term" data-tt="Predict one token, append it, feed the whole thing back, predict the next. One word at a time.">autoregressively</span>: one token at a time, each pick fed back in to produce the next.</p>
+    <p>For the prompt <span class="mono" style="color:var(--ink)">"The cat sat on the ___"</span> the model produces a distribution. <span class="big-term">Temperature</span> is the dial for how adventurous vs. predictable the pick is. Low = it always grabs the safe favorite. High = it gets weird.</p>
+    <div class="panel" data-label="temperature · interactive">
+      <div class="ctrl-row"><span class="mono" style="color:var(--ink-dim);font-size:12px">temperature</span><input type="range" id="tempSlider" min="1" max="200" value="80"><span class="readout" id="tempVal">0.80</span></div>
+      <div id="predBars"></div>
+    </div>
+    <div class="callout teal">
+      <div class="ct">The thing it can hold in its head: the context window</div>
+      <p>Each autoregressive step re-reads <em>everything so far</em> — your prompt plus every token it has already generated. The <span class="big-term" style="color:var(--teal)">context window</span> is the hard cap on how many tokens fit in that re-read (a few thousand in early models, now hundreds of thousands). It is not memory: nothing persists between chats. Run off the end and the oldest tokens fall out of view — which is why a very long conversation can seem to "forget" how it began. Frozen knobs, finite attention span.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. RAISING IT ============ -->
+<section id="s7">
+  <div class="wrap">
+    <div class="sec-no">07 / BIRTH, THEN RAISING</div>
+    <h2>From feral genius to assistant</h2>
+    <p>What comes out of gestation is the <span class="big-term">base model</span> (or <span class="term" data-tt="The raw model straight out of next-token training. Brilliant, but only knows how to autocomplete.">pretrained model</span>) — a feral genius. It has absorbed grammar, facts, reasoning, code… and has no manners. Ask it a question and it might just continue your sentence or invent a fake forum thread, because all it knows is autocomplete.</p>
+    <h3>So you raise it — in two stages:</h3>
+    <div class="panel" data-label="post-training">
+      <p style="margin:0 0 14px"><b style="color:var(--teal)">Supervised fine-tuning (SFT)</b> — <i>school.</i> Show it many example conversations so it learns the <em>format</em>: human asks, assistant helpfully answers.</p>
+      <p style="margin:0"><b style="color:var(--amber)">RLHF</b> (reinforcement learning from human feedback) — <i>finishing school.</i> Humans rank its answers; you train it to prefer what people actually wanted — helpful, honest, not toxic. This is the step that turns the feral autocompleter into something that behaves like an assistant.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. GROKKING ============ -->
+<section id="s8">
+  <div class="wrap">
+    <div class="sec-no">08 / THE MYSTERY, LIVE</div>
+    <h2>Grokking — watch the flip</h2>
+    <p>Here's the puzzle made visible. Train a small net on the same fixed set of math problems. It <b>memorizes</b> them fast — training accuracy shoots up. Test it on <em>new</em> problems and it fails. Classic overfitting; exactly what old theory predicts.</p>
+    <p>Then you keep training, long past the point it looks done. Nothing changes for ages. And then — abruptly, with no warning — it <b>snaps</b> into genuine understanding. Test accuracy leaps. Nobody told it to stop memorizing and start understanding. Press play.</p>
+    <div class="panel" data-label="grokking · 2022, modular arithmetic">
+      <div class="ctrl-row"><button id="grokBtn">▶ Train it</button><button id="grokReset" class="ghost">⟲ Reset</button><span class="readout" id="grokEpoch">epoch 0</span></div>
+      <div class="chart-wrap">
+        <svg id="grokSvg" viewBox="0 0 860 320" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--amber)"></i> training accuracy (the memorized deck)</span>
+        <span><i style="background:var(--teal)"></i> test accuracy (brand-new problems)</span>
+      </div>
+      <div class="grok-readout" id="grokReadout">Waiting. The interesting moment comes <b>way</b> later than you'd expect.</div>
+    </div>
+    <div class="callout">
+      <div class="ct">Why this is the whole tweet in miniature</div>
+      <p>We can't predict <em>when</em> the flip happens, or guarantee it will. We found it by accident, named it (from Heinlein's word for sudden deep understanding), and still argue about the mechanism. The thing works — and we can't yet say why.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ATTENTION ============ -->
+<section id="s10">
+  <div class="wrap">
+    <div class="sec-no">09 / THE CORE TRICK</div>
+    <h2>Attention — every word weighs every other</h2>
+    <p>This is the mechanism the whole Transformer is named for. When the model builds its understanding of a word, it lets that word <em>look at</em> every other word in the sentence and decide how much each one matters. "It" looks back and finds its noun. A verb looks left and right to find its subject and object. That weighting is <span class="big-term">attention</span>.</p>
+    <p>Here's the proof that order and role matter. Same three words, swapped — and the verb attends to completely different neighbors. <b>Click a word</b> (the query) to see what it pays attention to. Brighter = more attention.</p>
+    <div class="panel" data-label="attention map · interactive">
+      <div class="seg" id="attnSeg">
+        <button class="on" data-s="0">"dog bites man"</button>
+        <button data-s="1">"man bites dog"</button>
+      </div>
+      <div class="attn-wrap"><div class="attn-grid" id="attnGrid"></div></div>
+      <div class="hint">Rows = the querying word ("what am I looking at?"). Columns = the words being looked at. Each row sums to 100%.</div>
+      <div class="flow-cap" id="attnCap">Click a word on the left to trace its attention.</div>
+    </div>
+    <p class="pe-info" style="color:var(--ink-faint)">Real models run dozens of these attention maps in parallel ("heads"), each learning a different relationship — one tracks subjects, another tracks long-range references, another punctuation. Stack that across many layers and you get language understanding.</p>
+  </div>
+</section>
+
+<!-- ============ EMBEDDINGS ============ -->
+<section id="s11">
+  <div class="wrap">
+    <div class="sec-no">10 / MEANING AS GEOMETRY</div>
+    <h2>Embeddings — words become coordinates</h2>
+    <p>Every token is mapped to a long list of numbers — a <span class="big-term">vector</span> — that places it as a <em>point in space</em>. The model learns these positions so that <b>related meanings land near each other</b>. "Invoice" sits near "ledger"; "cat" sits near "dog"; both clusters sit far apart. Distance <em>is</em> similarity.</p>
+    <p>Below is a flattened 2-D shadow of that space (real ones have thousands of dimensions). <b>Click any word</b> to light up its nearest neighbors.</p>
+    <div class="panel" data-label="vector space · interactive">
+      <svg id="embSvg" viewBox="0 0 860 380" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="flow-cap" id="embCap">Click a point to find what's closest to it in meaning-space.</div>
+      <div class="ctrl-row" style="margin-top:12px"><button id="embAnalogy">▶ show: king − man + woman = ?</button></div>
+    </div>
+    <div class="callout teal">
+      <div class="ct">Why this is the engine behind "search by meaning"</div>
+      <p>Because meaning is geometry, you can do arithmetic on it. <span class="mono">king − man + woman</span> lands almost exactly on <span class="mono">queen</span>. And when you build retrieval (RAG, §14), "find relevant documents" becomes "find the nearest vectors" — a pure distance lookup.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SAMPLING ============ -->
+<section id="s12">
+  <div class="wrap">
+    <div class="sec-no">11 / THE DICE, CONTROLLED</div>
+    <h2>Sampling — temperature is only one dial</h2>
+    <p>At each step the model hands you a full probability distribution. <em>How</em> you pick from it shapes the personality of the output. Temperature (§06) reshapes the odds; <span class="big-term">top-k</span> and <span class="big-term">top-p</span> instead <em>chop off the tail</em> so the weird, low-probability tokens can never be chosen at all. <span class="big-term">Repetition penalty</span> pushes down tokens it just used.</p>
+    <div class="panel" data-label="sampling · interactive">
+      <div class="ctrl-row"><span class="mono" style="color:var(--ink-dim);font-size:12px;width:120px">temperature</span><input type="range" id="sTemp" min="1" max="200" value="80"><span class="readout" id="sTempV">0.80</span></div>
+      <div class="ctrl-row"><span class="mono" style="color:var(--ink-dim);font-size:12px;width:120px">top-k</span><input type="range" id="sTopk" min="1" max="8" value="8"><span class="readout" id="sTopkV">8 (off)</span></div>
+      <div class="ctrl-row"><span class="mono" style="color:var(--ink-dim);font-size:12px;width:120px">top-p (nucleus)</span><input type="range" id="sTopp" min="10" max="100" value="100"><span class="readout" id="sToppV">1.00 (off)</span></div>
+      <div id="sBars" style="margin-top:8px"></div>
+      <div class="hint" id="sHint"></div>
+    </div>
+    <div class="callout">
+      <div class="ct">The practical recipe</div>
+      <p>For facts and code you want <b>low temp + tight top-p</b> (≈0.2 / 0.9) — boring and correct. For brainstorming, <b>higher temp</b> opens the tail. top-k/top-p are the safety rail that keeps "creative" from tipping into "broken," by deleting the genuinely bad options before the dice are even rolled.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KV CACHE ============ -->
+<section id="s13">
+  <div class="wrap">
+    <div class="sec-no">12 / THE SPEED SECRET</div>
+    <h2>KV cache &amp; prefix caching</h2>
+    <p>Generation is one token at a time, and each new token attends to <em>every</em> token before it. Done naively, step 100 re-computes the attention for tokens 1–99 all over again — and it did the same at step 99, and 98… quadratic waste. The <span class="big-term">KV cache</span> fixes this: the per-token attention values (Keys and Values) are computed <b>once</b> and stored, so each new step only computes the <em>one</em> new column.</p>
+    <p><b>Press "generate"</b> and watch what each step actually computes — amber = computed now, blue = reused from cache.</p>
+    <div class="panel" data-label="kv cache · interactive">
+      <div class="seg" id="kvSeg">
+        <button class="on" data-c="1">cache ON</button>
+        <button data-c="0">cache OFF (naive)</button>
+      </div>
+      <div id="kvGridWrap"></div>
+      <div class="counter-row">
+        <div class="counter"><div class="cn-t">this step computed</div><div class="cn-v" id="kvStep">0</div></div>
+        <div class="counter"><div class="cn-t">total compute so far</div><div class="cn-v" id="kvTotal">0</div></div>
+        <div class="counter"><div class="cn-t">cache mode</div><div class="cn-v" id="kvMode" style="font-size:16px">ON</div></div>
+      </div>
+      <div class="ctrl-row" style="margin-top:14px"><button id="kvGen">▶ generate next token</button><button id="kvReset" class="ghost">⟲ reset</button></div>
+      <div class="hint" id="kvHint">Cache ON: each step computes 1 column. Cache OFF: each step re-computes the whole triangle.</div>
+    </div>
+    <div class="callout teal">
+      <div class="ct">Your <span class="mono">--enable-prefix-caching</span> flag, explained</div>
+      <p>Prefix caching takes it one step further <em>across requests</em>. If two prompts share an opening — the same long system prompt, the same few-shot examples, the same document — the KV cache for that shared <b>prefix</b> is computed once and reused for every request that starts the same way. For an agent that sends a big fixed system prompt on every single call, this is the difference between paying for those tokens once versus thousands of times. That's the flag you're already running.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUANTIZATION ============ -->
+<section id="s14">
+  <div class="wrap">
+    <div class="sec-no">13 / SHRINKING IT TO FIT</div>
+    <h2>Quantization — fewer bits per knob</h2>
+    <p>Each parameter is a number, and numbers can be stored at different precisions. Train in <span class="mono">FP16</span> (16 bits each) and a 70-billion-knob model needs ~140 GB just to <em>hold</em> — far past any single GPU. <span class="big-term">Quantization</span> rounds each weight to fewer bits (8, even 4), shrinking the model dramatically with surprisingly little quality loss. It's the single biggest lever for "will this run on my hardware."</p>
+    <div class="panel" data-label="quantization · interactive">
+      <div class="seg" id="qSeg">
+        <button data-b="32">FP32 · 32-bit</button>
+        <button class="on" data-b="16">FP16 · 16-bit</button>
+        <button data-b="8">INT8 · 8-bit</button>
+        <button data-b="4">INT4 · 4-bit</button>
+      </div>
+      <div class="ctrl-row"><span class="mono" style="color:var(--ink-dim);font-size:12px;width:120px">model size</span><input type="range" id="qParams" min="7" max="120" value="70"><span class="readout" id="qParamsV">70B params</span></div>
+      <div class="mono" style="font-size:11px;color:var(--ink-faint);margin:6px 0 2px">MEMORY TO LOAD vs YOUR GPU (RTX 5090 · 32 GB)</div>
+      <div class="vram-bar"><div class="vram-fill" id="qFill"></div><div class="vram-cap" id="qCap" style="left:0"><span>32GB</span></div></div>
+      <div class="q-readout">
+        <div class="q-stat"><div class="qs-t">bits / weight</div><div class="qs-v" id="qBits">16</div></div>
+        <div class="q-stat"><div class="qs-t">size on disk</div><div class="qs-v" id="qSize">140 GB</div></div>
+        <div class="q-stat"><div class="qs-t">fits on 5090?</div><div class="qs-v" id="qFit">—</div></div>
+        <div class="q-stat"><div class="qs-t">quality cost</div><div class="qs-v" id="qLoss">—</div></div>
+      </div>
+      <div class="mono" style="font-size:11px;color:var(--ink-faint);margin:14px 0 2px">HOW MANY DISTINCT VALUES EACH WEIGHT CAN TAKE</div>
+      <div class="q-levels-viz" id="qLevels"></div>
+    </div>
+    <div class="callout">
+      <div class="ct">The trade, in one line</div>
+      <p>Going FP16 → INT4 cuts memory by <b>4×</b> and usually costs only a few percent of quality. Slide the model size around and watch the bar: a <b>32B</b> model needs ~64 GB at FP16 (no chance) but drops to ~16 GB at INT4 — a comfortable fit on your 5090. A 70B lands around 35 GB, right at the edge. Quantization is the move that puts frontier-ish models on your own desk.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TOOL USE ============ -->
+<section id="s15">
+  <div class="wrap">
+    <div class="sec-no">14 / FROM PREDICTOR TO AGENT</div>
+    <h2>Tool use — how a text model takes actions</h2>
+    <p>A base model can only emit text. So how does Hermes run a test, search a file, or hit an API? You teach the model a convention: instead of answering, it can emit a structured <span class="big-term">tool call</span> — a little JSON saying "run <em>this</em> function with <em>these</em> args." Your code executes it for real and feeds the result back. The model reads the result and continues. That loop is the whole bridge from "autocomplete" to "agent."</p>
+    <div class="panel" data-label="tool-call loop · interactive">
+      <svg id="toolSvg" class="flowsvg" viewBox="0 0 860 220" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="codecard" id="toolCode"></div>
+      <div class="flow-cap" id="toolCap">Press step to walk a real example: "what's 847 × 936?"</div>
+      <div class="ctrl-row" style="margin-top:12px"><button id="toolStep">▶ step</button><button id="toolReset" class="ghost">⟲ reset</button></div>
+    </div>
+    <div class="callout teal">
+      <div class="ct">Where the Interceptor lives</div>
+      <p>Between "the model asked to call a tool" and "the tool actually runs" is exactly one gate — and that gate is where your Interceptor sits. The model only <em>proposes</em>; your code decides whether to execute, and verifies the result before handing it back. The model never touches the machine directly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RAG vs FT vs PROMPT ============ -->
+<section id="s16">
+  <div class="wrap">
+    <div class="sec-no">15 / GIVING IT YOUR DATA</div>
+    <h2>RAG vs. fine-tuning vs. prompting</h2>
+    <p>The model was frozen at the end of training — it doesn't know your clients, your ledgers, or anything after its cutoff. Three ways to fix that, and people constantly reach for the wrong one. <b>Click your situation</b> for the right tool:</p>
+    <div class="panel" data-label="decision · interactive">
+      <div class="cards3" id="ragCards">
+        <div class="acard on" data-a="prompt"><div class="ic">💬</div><h4>Prompting / context</h4><p>Just paste the facts into the prompt. Zero setup, instant, but limited by the context window.</p></div>
+        <div class="acard" data-a="rag"><div class="ic">📚</div><h4>RAG (retrieval)</h4><p>Fetch the right documents at query time and inject them. For large, changing knowledge.</p></div>
+        <div class="acard" data-a="ft"><div class="ic">🎓</div><h4>Fine-tuning</h4><p>Actually retrain weights on examples. For new <em>behavior / format</em>, not new facts.</p></div>
+      </div>
+      <div class="rec-box" id="ragRec"></div>
+      <svg id="ragSvg" class="flowsvg" viewBox="0 0 860 150" preserveAspectRatio="xMidYMid meet" style="margin-top:16px"></svg>
+    </div>
+    <div class="callout">
+      <div class="ct">The mistake everyone makes</div>
+      <p>People fine-tune to teach <em>facts</em> ("learn our client list"). Wrong tool — facts change, and retraining is slow and forgetful. Fine-tuning is for <b>behavior</b> ("always answer like a CPA, in this format"). For knowledge that updates, you want <b>RAG</b>. For a handful of facts, just <b>prompt</b> them.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHAIN OF THOUGHT ============ -->
+<section id="s17">
+  <div class="wrap">
+    <div class="sec-no">16 / THINKING OUT LOUD</div>
+    <h2>Chain-of-thought &amp; reasoning</h2>
+    <p>Here's something genuinely strange: a model gets <em>more correct</em> if you let it write out its reasoning first. Why? Each token is a fixed, small amount of computation. Forcing an answer in one token gives it one shot. Letting it generate intermediate steps gives it <b>more compute to spend</b> — and each step it writes becomes context for the next. Thinking out loud literally buys it more thinking.</p>
+    <div class="panel" data-label="reasoning · interactive">
+      <p style="margin-bottom:4px"><span class="mono" style="color:var(--ink)">Q: A bat and ball cost $1.10. The bat costs $1.00 more than the ball. How much is the ball?</span></p>
+      <div class="ctrl-row"><button id="cotRun">▶ run both</button><button id="cotReset" class="ghost">⟲ reset</button></div>
+      <div class="cot-cols">
+        <div class="cot-col bad"><h4>▶ direct answer (one shot)</h4><div class="cot-stream" id="cotBad"></div><div class="cot-verdict" id="cotBadV"></div></div>
+        <div class="cot-col good"><h4>▶ step by step (chain-of-thought)</h4><div class="cot-stream" id="cotGood"></div><div class="cot-verdict" id="cotGoodV"></div></div>
+      </div>
+    </div>
+    <div class="callout teal">
+      <div class="ct">Why "reasoning models" are a big deal</div>
+      <p>Newer models are trained to do this automatically — to generate a long private scratchpad before answering. It's the same trick, industrialized: spend more tokens (more compute) on hard problems. The intelligence was always partly <em>in the act of generating</em>, not just in the weights.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. CLOSE ============ -->
+<section id="s9" style="border-bottom:none">
+  <div class="wrap">
+    <div class="sec-no">17 / THE THROUGH-LINE</div>
+    <h2>We built the womb, not the kid</h2>
+    <p>At no point did anyone <em>design</em> the intelligence. We designed the architecture (body plan) and the training loop (gestation). Then <span class="term" data-tt="The optimizer's relentless downhill walk on the loss surface — the actual search through knob-space.">gradient descent</span> went and <em>found</em> a setting of billions of knobs that works.</p>
+    <p>We can't read most of those knobs and say what they mean. We can't prove ahead of time that the found solution will generalize instead of memorize — and yet it does, which is the exact thing classical theory said shouldn't happen. <span class="term" data-tt="Double descent, grokking, emergent abilities, scaling laws, implicit regularization — partial accounts, none a complete predictive theory.">A pile of partial accounts</span> illuminates corners. None composes into a theory you could use to say in advance: <em>this will work, that won't, here's the bound.</em></p>
+    <div class="callout teal">
+      <div class="ct">Final readout</div>
+      <p>The loop is simple — we wrote it. What it grows is not. That gap between <b>engineering</b> and <b>explanation</b> is the whole point. We have a working steam engine and we're still writing the thermodynamics.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:18px">
+    <a href="running-a-model-locally.html" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);border:1px solid var(--line-bright);border-radius:6px;padding:6px 11px;text-decoration:none">Running a Model Locally →</a>
+    <a href="how-an-agent-loops.html" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);border:1px solid var(--line-bright);border-radius:6px;padding:6px 11px;text-decoration:none">How an Agent Loops →</a>
+    <a href="hermes-toolchain.html" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);border:1px solid var(--line-bright);border-radius:6px;padding:6px 11px;text-decoration:none">The Toolchain</a>
+  </div>
+  <span class="blink"></span> END OF MANUAL · built for Jeff · phosphor-teal on black glass
+</footer>
+
+<script>
+/* ============ TOOLTIPS ============ */
+const tip=document.getElementById('tip');
+document.querySelectorAll('[data-tt]').forEach(el=>{
+  el.addEventListener('mouseenter',e=>{
+    tip.innerHTML='<span class="tt">'+el.textContent+'</span>'+el.getAttribute('data-tt');
+    tip.style.opacity='1';
+  });
+  el.addEventListener('mousemove',e=>{
+    let x=e.clientX+14,y=e.clientY+16;
+    if(x+290>window.innerWidth)x=e.clientX-294;
+    if(y+120>window.innerHeight)y=e.clientY-120;
+    tip.style.left=x+'px';tip.style.top=y+'px';
+  });
+  el.addEventListener('mouseleave',()=>tip.style.opacity='0');
+});
+
+/* ============ TOC DOTS ============ */
+const secs=[...document.querySelectorAll('section')];
+const toc=document.getElementById('toc');
+secs.forEach((s,i)=>{const a=document.createElement('a');a.title='Section '+i;a.onclick=()=>s.scrollIntoView();toc.appendChild(a);});
+const tocDots=[...toc.children];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const i=secs.indexOf(e.target);tocDots.forEach(d=>d.classList.remove('on'));tocDots[i]?.classList.add('on');}})},{threshold:.4});
+secs.forEach(s=>io.observe(s));
+
+/* ============ LIFECYCLE ============ */
+const stages=[
+  {n:'GENOME',t:'Architecture',tag:'the body plan',h:'A fixed shape — the Transformer.',b:'A stack of layers and the attention mechanism. The wiring diagram for billions of knobs. Empty until trained — it specifies how knobs connect, never what they should be.'},
+  {n:'CONCEIVE',t:'Init',tag:'random noise',h:'Every knob set to random.',b:'The model genuinely knows nothing. Feed it text, get gibberish. The whole job ahead is to find good settings for billions of knobs — automatically, because no human could.'},
+  {n:'GESTATE',t:'Pretrain',tag:'self-supervised',h:'Predict the next token, a trillion times.',b:'Guess → measure loss → backprop blame → nudge. Repeat. Intelligence emerges as a side effect of getting good at one boring prediction game.'},
+  {n:'BORN',t:'Base model',tag:'feral genius',h:'Brilliant, no manners.',b:'It knows grammar, facts, code, reasoning — but only knows how to autocomplete. Ask a question and it might just continue your sentence.'},
+  {n:'SCHOOL',t:'SFT',tag:'supervised fine-tuning',h:'Learn the conversation format.',b:'Show it many example dialogues so it learns the shape of "human asks, assistant answers" instead of raw autocomplete.'},
+  {n:'POLISH',t:'RLHF',tag:'human feedback',h:'Learn what people actually wanted.',b:'Humans rank responses; the model is trained to prefer helpful, honest, non-toxic ones. This is what makes it behave like an assistant.'},
+  {n:'ADULT',t:'Inference',tag:'knobs frozen',h:'It walks on its own.',b:'Learning is over. It generates autoregressively — one token, appended, fed back, next token — until your answer is complete.'}
+];
+const stagesEl=document.getElementById('stages'),stageBody=document.getElementById('stageBody');
+stages.forEach((s,i)=>{
+  const c=document.createElement('div');c.className='stage-chip'+(i===0?' active':'');
+  c.innerHTML='<span class="sn">'+String(i).padStart(2,'0')+'</span><span class="st">'+s.t+'</span>';
+  c.onclick=()=>{document.querySelectorAll('.stage-chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');renderStage(i);};
+  stagesEl.appendChild(c);
+});
+function renderStage(i){const s=stages[i];stageBody.innerHTML='<span class="tag">'+s.tag+'</span><h4>'+s.h+'</h4><p>'+s.b+'</p>';}
+renderStage(0);
+
+/* ============ WEIGHT INIT CANVAS ============ */
+const wc=document.getElementById('weightCanvas'),wx=wc.getContext('2d');
+const COLS=120,ROWS=16,cw=wc.width/COLS,ch=wc.height/ROWS;
+let wState=new Array(COLS*ROWS).fill(0).map(()=>Math.random());
+let wTarget=null,wAnim=null;
+function drawWeights(){
+  wx.clearRect(0,0,wc.width,wc.height);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=wState[r*COLS+c];
+    // teal-to-amber-ish heat
+    const teal=[46,230,192],amb=[240,168,48],dark=[10,16,19];
+    let col;
+    if(v<.5){const t=v*2;col=dark.map((d,k)=>Math.round(d+(amb[k]-d)*t*.6));}
+    else{const t=(v-.5)*2;col=amb.map((a,k)=>Math.round(a+(teal[k]-a)*t));}
+    wx.fillStyle='rgb('+col[0]+','+col[1]+','+col[2]+')';
+    wx.fillRect(c*cw,r*ch,cw-.5,ch-.5);
+  }
+}
+// target = structured pattern (smooth gradients + bands) representing a 'trained' config
+function makeTarget(){
+  const t=new Array(COLS*ROWS);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const v=.5+.45*Math.sin(c*.18+r*.4)*Math.cos(r*.3)+.05*Math.sin(c*.9);
+    t[r*COLS+c]=Math.max(0,Math.min(1,v));
+  }
+  return t;
+}
+drawWeights();
+document.getElementById('initBtn').onclick=()=>{
+  if(wAnim)cancelAnimationFrame(wAnim);
+  wTarget=makeTarget();
+  document.getElementById('initStatus').textContent='state: searching…';
+  let p=0;
+  (function anim(){
+    p+=.02;
+    for(let i=0;i<wState.length;i++)wState[i]+=(wTarget[i]-wState[i])*.04;
+    drawWeights();
+    if(p<1){wAnim=requestAnimationFrame(anim);}
+    else{document.getElementById('initStatus').textContent='state: trained · structure found';}
+  })();
+};
+
+/* ============ TOKENIZER ============ */
+const tokInput=document.getElementById('tokInput'),tokOut=document.getElementById('tokOut'),tokCount=document.getElementById('tokCount');
+const commonWords=new Set(['the','a','an','they','models','grow','built','on','cat','sat','of','to','is','it','no','and','aren']);
+function fakeTokenize(text){
+  // illustrative: split on spaces/punct, then break long/rare words into subword chunks
+  const raw=text.match(/[\w']+|[.,!?;:]/g)||[];
+  const toks=[];
+  raw.forEach(w=>{
+    if(/[.,!?;:]/.test(w)){toks.push(w);return;}
+    const lower=w.toLowerCase();
+    if(lower.length<=4||commonWords.has(lower)){toks.push(w);return;}
+    // chunk into ~3-5 char pieces, prefix interior chunks with ##
+    let i=0,first=true;
+    while(i<w.length){
+      const size=Math.min(w.length-i, 3+Math.floor(Math.random()*0)+ (first?4:3));
+      const piece=w.slice(i,i+size);
+      toks.push((first?'':'##')+piece);
+      i+=size;first=false;
+    }
+  });
+  return toks;
+}
+function renderTokens(){
+  const toks=fakeTokenize(tokInput.value);
+  tokOut.innerHTML='';
+  toks.forEach(t=>{
+    const id=Math.abs([...t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%50257;
+    const el=document.createElement('span');el.className='tok';
+    el.innerHTML=t.replace(/</g,'&lt;')+'<span class="id">'+id+'</span>';
+    tokOut.appendChild(el);
+  });
+  tokCount.textContent=toks.length+' tokens  ·  '+tokInput.value.length+' characters';
+}
+tokInput.addEventListener('input',renderTokens);
+renderTokens();
+
+/* ============ POSITIONAL ENCODING ============ */
+const pe=document.getElementById('peCanvas'),px=pe.getContext('2d'),peLen=document.getElementById('peLen'),peLenVal=document.getElementById('peLenVal');
+const PE_DIM=48;
+function drawPE(){
+  const N=+peLen.value;peLenVal.textContent=N;
+  px.clearRect(0,0,pe.width,pe.height);
+  const cellW=pe.width/PE_DIM, cellH=pe.height/N;
+  for(let pos=0;pos<N;pos++){
+    for(let d=0;d<PE_DIM;d++){
+      const denom=Math.pow(10000,(2*Math.floor(d/2))/PE_DIM);
+      const v=(d%2===0)?Math.sin(pos/denom):Math.cos(pos/denom); // -1..1
+      const t=(v+1)/2;
+      const dark=[6,10,12],teal=[46,230,192];
+      const col=dark.map((dd,k)=>Math.round(dd+(teal[k]-dd)*t));
+      px.fillStyle='rgb('+col[0]+','+col[1]+','+col[2]+')';
+      px.fillRect(d*cellW,pos*cellH,cellW+.5,cellH+.5);
+    }
+  }
+}
+peLen.addEventListener('input',drawPE);
+drawPE();
+
+/* ============ TRAINING LOOP ============ */
+let step=0,loss=4.5,running=null;
+const knobsEl=document.getElementById('knobs');
+const NK=40;let knobVals=[];
+for(let i=0;i<NK;i++){const k=document.createElement('div');k.className='knob';knobsEl.appendChild(k);knobVals.push(Math.random());}
+const knobEls=[...knobsEl.children];
+function paintKnobs(){
+  knobEls.forEach((k,i)=>{
+    const v=knobVals[i];
+    const settled=Math.max(0,1-loss/4.5); // as loss drops, knobs glow teal
+    const base=[26,34,40];const teal=[46,230,192];
+    const mix=settled*(.4+.6*v);
+    const col=base.map((b,j)=>Math.round(b+(teal[j]-b)*mix));
+    k.style.background='rgb('+col[0]+','+col[1]+','+col[2]+')';
+    k.style.boxShadow=mix>.6?'0 0 8px rgba(46,230,192,'+(mix*.5)+')':'none';
+  });
+}
+function litStep(n){for(let i=1;i<=4;i++)document.getElementById('step'+i).classList.toggle('lit',i===n);}
+function updateLossUI(){
+  const pct=Math.max(2,Math.min(100,loss/4.5*100));
+  document.getElementById('lossFill').style.width=pct+'%';
+  document.getElementById('lossNum').textContent=loss.toFixed(2);
+  document.getElementById('epochReadout').textContent='step '+step+' · loss '+loss.toFixed(2);
+}
+async function doStep(){
+  step++;
+  // animate the 4 sub-steps
+  litStep(1);await wait(260);
+  litStep(2);await wait(260);
+  litStep(3);await wait(260);
+  litStep(4);
+  // nudge knobs toward a 'good' config, drop loss with diminishing returns + noise
+  const floor=0.18;
+  loss=floor+(loss-floor)*(0.82+Math.random()*0.06);
+  for(let i=0;i<NK;i++)knobVals[i]+=( (Math.sin(i*1.7)+1)/2 - knobVals[i])*0.12;
+  paintKnobs();updateLossUI();
+  await wait(160);litStep(0);
+}
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+document.getElementById('stepBtn').onclick=async()=>{if(running)return;await doStep();};
+document.getElementById('runBtn').onclick=async()=>{
+  if(running){clearTimeout(running);running=null;document.getElementById('runBtn').textContent='▶▶ Run';return;}
+  document.getElementById('runBtn').textContent='⏸ Pause';
+  (async function loop(){
+    await doStep();
+    if(loss>0.21){running=setTimeout(loop,60);}
+    else{running=null;document.getElementById('runBtn').textContent='▶▶ Run';litStep(0);}
+  })();
+};
+document.getElementById('resetBtn').onclick=()=>{
+  if(running){clearTimeout(running);running=null;document.getElementById('runBtn').textContent='▶▶ Run';}
+  step=0;loss=4.5;knobVals=knobVals.map(()=>Math.random());litStep(0);paintKnobs();updateLossUI();
+};
+paintKnobs();updateLossUI();
+
+/* ============ TEMPERATURE / PREDICTION ============ */
+const logits={'mat':3.2,'floor':2.4,'rug':2.1,'chair':1.6,'roof':1.0,'moon':0.3,'idea':-0.4};
+const tempSlider=document.getElementById('tempSlider'),tempVal=document.getElementById('tempVal'),predBars=document.getElementById('predBars');
+function softmax(obj,T){
+  const ks=Object.keys(obj);const exps=ks.map(k=>Math.exp(obj[k]/T));
+  const sum=exps.reduce((a,b)=>a+b,0);
+  return ks.map((k,i)=>[k,exps[i]/sum]);
+}
+function renderPred(){
+  const T=(+tempSlider.value)/100;tempVal.textContent=T.toFixed(2);
+  let dist=softmax(logits,T).sort((a,b)=>b[1]-a[1]);
+  predBars.innerHTML='';
+  dist.forEach(([k,p],i)=>{
+    const row=document.createElement('div');row.className='pred-row';
+    row.innerHTML='<div class="pred-label">"'+k+'"</div><div class="pred-track"><div class="pred-fill" style="width:'+(p*100)+'%;opacity:'+(0.5+p*0.5)+'"></div></div><div class="pred-pct">'+(p*100).toFixed(1)+'%</div>';
+    predBars.appendChild(row);
+  });
+}
+tempSlider.addEventListener('input',renderPred);
+renderPred();
+
+/* ============ GROKKING CHART ============ */
+const gsvg=document.getElementById('grokSvg');
+const GW=860,GH=320,PAD=46;
+const totalEpochs=1000;
+// train accuracy: fast rise; test accuracy: flat-low then late snap
+function trainAcc(e){return 1-Math.exp(-e/40);}
+function testAcc(e){
+  const memLeak=0.08*(1-Math.exp(-e/60)); // tiny generalization early
+  const snapCenter=620,snapWidth=70;
+  const snap=0.92/(1+Math.exp(-(e-snapCenter)/snapWidth));
+  return Math.min(1, memLeak*Math.exp(-e/400)+snap);
+}
+function gx(e){return PAD+(e/totalEpochs)*(GW-PAD*1.4);}
+function gy(a){return GH-PAD-a*(GH-PAD*1.7);}
+let grokE=0,grokAnim=null;
+function initGrokAxes(){
+  gsvg.innerHTML='';
+  // grid
+  for(let i=0;i<=4;i++){
+    const yy=gy(i/4);
+    gsvg.innerHTML+='<line x1="'+PAD+'" y1="'+yy+'" x2="'+(GW-PAD*.4)+'" y2="'+yy+'" stroke="#1c262c" stroke-width="1"/>';
+    gsvg.innerHTML+='<text x="'+(PAD-10)+'" y="'+(yy+4)+'" fill="#56666e" font-size="11" font-family="JetBrains Mono" text-anchor="end">'+(i*25)+'%</text>';
+  }
+  // log-ish epoch ticks
+  [0,250,500,750,1000].forEach(e=>{
+    const xx=gx(e);
+    gsvg.innerHTML+='<text x="'+xx+'" y="'+(GH-PAD+20)+'" fill="#56666e" font-size="11" font-family="JetBrains Mono" text-anchor="middle">'+e+'</text>';
+  });
+  gsvg.innerHTML+='<text x="'+(GW/2)+'" y="'+(GH-6)+'" fill="#8295a0" font-size="11" font-family="JetBrains Mono" text-anchor="middle">TRAINING EPOCHS →</text>';
+  // path containers
+  gsvg.innerHTML+='<path id="trainPath" fill="none" stroke="#f0a830" stroke-width="2.5"/>';
+  gsvg.innerHTML+='<path id="testPath" fill="none" stroke="#2ee6c0" stroke-width="2.5"/>';
+  gsvg.innerHTML+='<line id="snapLine" x1="0" y1="0" x2="0" y2="0" stroke="#2ee6c0" stroke-width="1" stroke-dasharray="3 4" opacity="0"/>';
+  gsvg.innerHTML+='<circle id="trainDot" r="4" fill="#f0a830" opacity="0"/>';
+  gsvg.innerHTML+='<circle id="testDot" r="4" fill="#2ee6c0" opacity="0"/>';
+}
+function drawGrok(){
+  let tp='',sp='';
+  for(let e=0;e<=grokE;e+=4){
+    tp+=(e===0?'M':'L')+gx(e).toFixed(1)+' '+gy(trainAcc(e)).toFixed(1)+' ';
+    sp+=(e===0?'M':'L')+gx(e).toFixed(1)+' '+gy(testAcc(e)).toFixed(1)+' ';
+  }
+  document.getElementById('trainPath').setAttribute('d',tp);
+  document.getElementById('testPath').setAttribute('d',sp);
+  const td=document.getElementById('trainDot'),sd=document.getElementById('testDot');
+  td.setAttribute('cx',gx(grokE));td.setAttribute('cy',gy(trainAcc(grokE)));td.setAttribute('opacity','1');
+  sd.setAttribute('cx',gx(grokE));sd.setAttribute('cy',gy(testAcc(grokE)));sd.setAttribute('opacity','1');
+  document.getElementById('grokEpoch').textContent='epoch '+grokE;
+  const ro=document.getElementById('grokReadout');
+  if(grokE<200)ro.innerHTML='Training acc climbing fast — it\'s <b>memorizing the deck</b>. Test acc near zero.';
+  else if(grokE<560)ro.innerHTML='Training acc pinned near 100%. Test acc <b>flat and low</b>. Looks done. It is not.';
+  else if(grokE<720)ro.innerHTML='⚡ <b>The snap.</b> Test accuracy is leaping — it just started actually <b>understanding</b>.';
+  else ro.innerHTML='Generalized. It now solves <b>unseen</b> problems — long after it looked finished. Nobody told it to.';
+  // snap line
+  if(grokE>=560){const sl=document.getElementById('snapLine');sl.setAttribute('x1',gx(620));sl.setAttribute('x2',gx(620));sl.setAttribute('y1',gy(0));sl.setAttribute('y2',gy(1));sl.setAttribute('opacity','.5');}
+}
+initGrokAxes();drawGrok();
+document.getElementById('grokBtn').onclick=()=>{
+  if(grokAnim)return;
+  if(grokE>=totalEpochs){grokE=0;}
+  (function run(){
+    grokE+=6;if(grokE>totalEpochs)grokE=totalEpochs;
+    drawGrok();
+    if(grokE<totalEpochs){grokAnim=requestAnimationFrame(run);}else{grokAnim=null;}
+  })();
+};
+document.getElementById('grokReset').onclick=()=>{if(grokAnim){cancelAnimationFrame(grokAnim);grokAnim=null;}grokE=0;initGrokAxes();drawGrok();};
+
+/* ============ ATTENTION MAP ============ */
+(function(){
+  const sentences=[
+    {words:['dog','bites','man'],
+     // rows=query, cols=key; weights per row sum ~1
+     w:[[0.7,0.2,0.1],[0.45,0.15,0.40],[0.15,0.25,0.60]],
+     notes:['"dog" is the subject — mostly self-focused, the actor.','"bites" is the verb — it splits attention between its <b>subject (dog)</b> and <b>object (man)</b>.','"man" is the object — it looks back hard at the <b>verb acting on it</b>.']},
+    {words:['man','bites','man2'],
+     w:[[0.7,0.2,0.1],[0.45,0.15,0.40],[0.15,0.25,0.60]],
+     notes:['Now "man" is the subject — the one doing the biting.','Same verb "bites", but its <b>subject and object swapped</b> — attention now points the other way.','Now "dog" is the object being bitten. Same words, opposite meaning — attention encodes the difference.']}
+  ];
+  // fix labels for sentence 2 (man bites dog)
+  sentences[1].words=['man','bites','dog'];
+  const grid=document.getElementById('attnGrid'),cap=document.getElementById('attnCap'),seg=document.getElementById('attnSeg');
+  let cur=0,selRow=null;
+  function heat(v){const dark=[10,16,19],teal=[46,230,192];const c=dark.map((d,k)=>Math.round(d+(teal[k]-d)*v));return 'rgb('+c[0]+','+c[1]+','+c[2]+')';}
+  function render(){
+    const s=sentences[cur],n=s.words.length;
+    grid.style.gridTemplateColumns='70px repeat('+n+',54px)';
+    let html='<div class="attn-corner">q ↓ / k →</div>';
+    s.words.forEach(w=>html+='<div class="attn-lbl">'+w+'</div>');
+    s.words.forEach((w,r)=>{
+      html+='<div class="attn-lbl q'+(selRow===r?' sel':'')+'" data-r="'+r+'">'+w+'</div>';
+      s.w[r].forEach((v,c)=>{
+        const dim=(selRow!==null&&selRow!==r)?0.18:1;
+        html+='<div class="attn-cell" style="background:'+heat(v)+';opacity:'+dim+'">'+Math.round(v*100)+'</div>';
+      });
+    });
+    grid.innerHTML=html;
+    grid.querySelectorAll('.attn-lbl.q').forEach(el=>el.onclick=()=>{selRow=+el.dataset.r;render();cap.innerHTML=s.notes[selRow];});
+  }
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cur=+b.dataset.s;selRow=null;cap.innerHTML='Click a word on the left to trace its attention.';render();});
+  render();
+})();
+
+/* ============ EMBEDDINGS ============ */
+(function(){
+  const svg=document.getElementById('embSvg'),cap=document.getElementById('embCap');
+  const words=[
+    {t:'cat',x:120,y:90,g:0},{t:'dog',x:165,y:120,g:0},{t:'kitten',x:95,y:135,g:0},{t:'puppy',x:150,y:70,g:0},
+    {t:'invoice',x:660,y:90,g:1},{t:'ledger',x:710,y:120,g:1},{t:'tax',x:640,y:140,g:1},{t:'audit',x:705,y:65,g:1},
+    {t:'king',x:380,y:80,g:2},{t:'queen',x:440,y:95,g:2},{t:'man',x:360,y:140,g:2},{t:'woman',x:430,y:155,g:2},
+    {t:'one',x:150,y:300,g:3},{t:'two',x:200,y:320,g:3},{t:'three',x:120,y:330,g:3},
+    {t:'python',x:640,y:300,g:4},{t:'function',x:700,y:320,g:4},{t:'variable',x:620,y:335,g:4}
+  ];
+  const colors=['#2ee6c0','#f0a830','#c98bff','#4ea8ff','#ff8fb3'];
+  function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+  function draw(sel,extra){
+    let s='';
+    if(extra)s+=extra;
+    if(sel!=null){
+      const nbrs=words.map((w,i)=>[i,dist(words[sel],w)]).filter(p=>p[0]!==sel).sort((a,b)=>a[1]-b[1]).slice(0,3);
+      nbrs.forEach(([i])=>{s+='<line x1="'+words[sel].x+'" y1="'+words[sel].y+'" x2="'+words[i].x+'" y2="'+words[i].y+'" stroke="#2ee6c0" stroke-width="1.4" opacity=".5"/>';});
+    }
+    words.forEach((w,i)=>{
+      const on=(i===sel);
+      s+='<circle cx="'+w.x+'" cy="'+w.y+'" r="'+(on?7:5)+'" fill="'+colors[w.g]+'" opacity="'+(on?1:.85)+'" stroke="#06080a" stroke-width="1.5" style="cursor:pointer" data-i="'+i+'"/>';
+      s+='<text x="'+(w.x+10)+'" y="'+(w.y+4)+'" fill="'+(on?'#eafff9':'#8295a0')+'" font-size="12.5" font-family="JetBrains Mono" style="cursor:pointer" data-i="'+i+'">'+w.t+'</text>';
+    });
+    svg.innerHTML=s;
+    svg.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;draw(i);cap.innerHTML='<b>'+words[i].t+'</b> sits closest to <b>'+words.map((w,j)=>[j,dist(words[i],w)]).filter(p=>p[0]!==i).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([j])=>words[j].t).join('</b>, <b>')+'</b> — same meaning-cluster.';});
+  }
+  document.getElementById('embAnalogy').onclick=()=>{
+    const get=t=>words.find(w=>w.t===t);
+    const king=get('king'),man=get('man'),woman=get('woman'),queen=get('queen');
+    const rx=king.x-man.x+woman.x, ry=king.y-man.y+woman.y;
+    const extra='<line x1="'+man.x+'" y1="'+man.y+'" x2="'+king.x+'" y2="'+king.y+'" stroke="#c98bff" stroke-width="1.4" opacity=".7"/>'+
+      '<line x1="'+woman.x+'" y1="'+woman.y+'" x2="'+rx+'" y2="'+ry+'" stroke="#c98bff" stroke-width="1.4" opacity=".7" stroke-dasharray="4 3"/>'+
+      '<circle cx="'+rx+'" cy="'+ry+'" r="9" fill="none" stroke="#f0a830" stroke-width="2"/>'+
+      '<text x="'+(rx+12)+'" y="'+(ry+4)+'" fill="#f0a830" font-size="12" font-family="JetBrains Mono">result ≈ queen</text>';
+    draw(null,extra);
+    cap.innerHTML='The vector <b>king − man + woman</b> lands right on top of <b>queen</b>. Meaning-arithmetic, for real.';
+  };
+  draw(null);
+})();
+
+/* ============ SAMPLING ============ */
+(function(){
+  const base={'mat':3.2,'floor':2.4,'rug':2.1,'chair':1.6,'roof':1.0,'moon':0.3,'idea':-0.4,'banana':-1.1};
+  const T=document.getElementById('sTemp'),Tv=document.getElementById('sTempV'),
+        K=document.getElementById('sTopk'),Kv=document.getElementById('sTopkV'),
+        P=document.getElementById('sTopp'),Pv=document.getElementById('sToppV'),
+        bars=document.getElementById('sBars'),hint=document.getElementById('sHint');
+  function render(){
+    const t=(+T.value)/100, k=+K.value, p=(+P.value)/100;
+    Tv.textContent=t.toFixed(2);
+    Kv.textContent=k>=8?'8 (off)':k;
+    Pv.textContent=p>=1?'1.00 (off)':p.toFixed(2);
+    const ks=Object.keys(base);
+    const exps=ks.map(w=>Math.exp(base[w]/t));
+    const sum=exps.reduce((a,b)=>a+b,0);
+    let dist=ks.map((w,i)=>({w,p:exps[i]/sum})).sort((a,b)=>b.p-a.p);
+    // top-k cut
+    dist.forEach((d,i)=>d.cutK=(i>=k));
+    // top-p cut: keep smallest set whose cumulative prob >= p
+    let cum=0,nucleusDone=false;
+    dist.forEach(d=>{ if(nucleusDone){d.cutP=true;return;} cum+=d.p; if(cum>=p){nucleusDone=true;} });
+    dist.forEach(d=>{d.cut=d.cutK||d.cutP;});
+    // renormalize survivors
+    const kept=dist.filter(d=>!d.cut);const ksum=kept.reduce((a,b)=>a+b.p,0);
+    bars.innerHTML='';
+    dist.forEach(d=>{
+      const shown=d.cut?d.p:d.p/ksum;
+      const row=document.createElement('div');row.className='pred-row'+(d.cut?' cut':'');
+      const tag=d.cut?'<span class="pred-tag drop">cut</span>':'<span class="pred-tag keep">kept</span>';
+      row.innerHTML='<div class="pred-label">"'+d.w+'"</div><div class="pred-track"><div class="pred-fill" style="width:'+(Math.max(1,shown*100))+'%"></div></div><div class="pred-pct">'+(d.cut?'—':(shown*100).toFixed(1)+'%')+'</div>'+tag;
+      bars.appendChild(row);
+    });
+    hint.innerHTML='Survivors: <b style="color:var(--teal)">'+kept.length+'</b> of '+dist.length+' tokens can be chosen. The rest are deleted before the dice roll, then the odds are re-normalized over what remains.';
+  }
+  [T,K,P].forEach(s=>s.addEventListener('input',render));
+  render();
+})();
+
+/* ============ KV CACHE ============ */
+(function(){
+  const wrap=document.getElementById('kvGridWrap'),seg=document.getElementById('kvSeg');
+  const stepEl=document.getElementById('kvStep'),totEl=document.getElementById('kvTotal'),modeEl=document.getElementById('kvMode'),hint=document.getElementById('kvHint');
+  const toks=['The','cat','sat','on','the','mat','and','…'];
+  let cache=true,gen=1,total=0;
+  function build(){
+    const n=toks.length;
+    wrap.innerHTML='';
+    const cols=document.createElement('div');cols.className='kv-cols';cols.style.gridTemplateColumns='44px repeat('+n+',1fr)';
+    cols.innerHTML='<div class="kv-tok"></div>'+toks.map(t=>'<div class="kv-tok">'+t+'</div>').join('');
+    wrap.appendChild(cols);
+    const grid=document.createElement('div');grid.className='kv-grid';grid.id='kvGrid';grid.style.gridTemplateColumns='44px repeat('+n+',1fr)';
+    for(let r=0;r<n;r++){
+      grid.innerHTML+='<div class="kv-tok" style="height:26px;line-height:26px">'+(r+1)+'</div>';
+      for(let c=0;c<n;c++){
+        grid.innerHTML+='<div class="kv-cell" data-r="'+r+'" data-c="'+c+'"'+(c>r?' style="visibility:hidden"':'')+'></div>';
+      }
+    }
+    wrap.appendChild(grid);
+    paint();
+  }
+  function paint(){
+    const cells=wrap.querySelectorAll('.kv-cell');
+    cells.forEach(el=>{
+      const r=+el.dataset.r,c=+el.dataset.c;el.className='kv-cell';
+      if(c>r){el.style.visibility='hidden';return;}
+      if(r<gen-1){ el.classList.add(cache?'cached':'done'); }
+    });
+    modeEl.textContent=cache?'ON':'OFF';
+  }
+  function step(){
+    if(gen>toks.length){return;}
+    const row=gen-1;let computed=0;
+    wrap.querySelectorAll('.kv-cell').forEach(el=>{
+      const r=+el.dataset.r,c=+el.dataset.c;
+      if(r===row&&c<=r){el.classList.remove('cached','done');el.classList.add('compute');computed++;}
+    });
+    if(!cache){
+      // naive: recompute the entire triangle up to current row
+      let extra=0;
+      wrap.querySelectorAll('.kv-cell').forEach(el=>{const r=+el.dataset.r,c=+el.dataset.c;if(r<row&&c<=r){el.classList.remove('cached','done');el.classList.add('compute');extra++;}});
+      computed+=extra;
+    }
+    stepEl.textContent=computed;total+=computed;totEl.textContent=total;
+    setTimeout(()=>{ gen++; paint(); }, 480);
+    hint.innerHTML=cache
+      ? 'Cache ON → this step computed only the <b style="color:var(--amber)">'+computed+'</b> new cell(s); the blue ones were reused for free.'
+      : 'Cache OFF → this step re-computed <b style="color:var(--red)">'+computed+'</b> cells, redoing work it already did. Watch the total balloon.';
+  }
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cache=b.dataset.c==='1';gen=1;total=0;stepEl.textContent=0;totEl.textContent=0;build();});
+  document.getElementById('kvGen').onclick=step;
+  document.getElementById('kvReset').onclick=()=>{gen=1;total=0;stepEl.textContent=0;totEl.textContent=0;build();};
+  build();
+})();
+
+/* ============ QUANTIZATION ============ */
+(function(){
+  const seg=document.getElementById('qSeg'),params=document.getElementById('qParams'),paramsV=document.getElementById('qParamsV');
+  const fill=document.getElementById('qFill'),bitsEl=document.getElementById('qBits'),sizeEl=document.getElementById('qSize'),fitEl=document.getElementById('qFit'),lossEl=document.getElementById('qLoss'),levels=document.getElementById('qLevels');
+  const GPU=32; // GB
+  const MAXBAR=160; // GB full-scale
+  let bits=16;
+  const lossMap={32:'none (baseline)',16:'≈none',8:'~1–2%',4:'~3–6%'};
+  function render(){
+    const P=+params.value;paramsV.textContent=P+'B params';
+    const gb=P*bits/8; // bytes per param = bits/8, P in billions → GB
+    bitsEl.textContent=bits;
+    sizeEl.textContent=gb.toFixed(0)+' GB';
+    fill.style.width=Math.min(100,gb/MAXBAR*100)+'%';
+    const fits=gb<=GPU;
+    fill.classList.toggle('over',!fits);
+    fitEl.textContent=fits?'✓ yes':'✗ no';
+    fitEl.style.color=fits?'var(--teal)':'var(--red)';
+    lossEl.textContent=lossMap[bits];
+    document.getElementById('qCap').style.left=(GPU/MAXBAR*100)+'%';
+    // levels viz: 2^bits distinct values, capped visually
+    const n=Math.min(32,Math.pow(2,bits>8?5:bits>4?4:bits));
+    let h='';for(let i=0;i<n;i++){h+='<div class="q-level" style="height:'+(20+i/n*26)+'px;opacity:'+(0.4+0.6*i/n)+'"></div>';}
+    levels.innerHTML=h;
+  }
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');bits=+b.dataset.b;render();});
+  params.addEventListener('input',render);
+  render();
+})();
+
+/* ============ TOOL USE FLOW ============ */
+(function(){
+  const svg=document.getElementById('toolSvg'),cap=document.getElementById('toolCap'),code=document.getElementById('toolCode');
+  const nodes=[
+    {id:'user',x:70,y:110,t:'User',s:'847 × 936 ?'},
+    {id:'model',x:280,y:110,t:'Model',s:'decides'},
+    {id:'tool',x:500,y:60,t:'calculator()',s:'your code runs it'},
+    {id:'model2',x:280,y:110,t:'Model',s:'reads result'},
+    {id:'answer',x:720,y:110,t:'Answer',s:'792,792'}
+  ];
+  const steps=[
+    {cap:'The user asks a math question. The model is good at language, <b>bad at exact arithmetic</b>.',code:'',lit:['user']},
+    {cap:'Instead of guessing, the model emits a <b>tool call</b> — structured JSON, not prose.',code:'{\n  "<span class=ky>tool</span>": "<span class=nm>calculator</span>",\n  "<span class=ky>args</span>": { "<span class=ky>expr</span>": "<span class=st>847*936</span>" }\n}',lit:['user','model']},
+    {cap:'<b>Your code</b> (the gate) executes the function for real and captures the output.',code:'→ calculator(847*936)\n<span class=st>= 792792</span>',lit:['model','tool']},
+    {cap:'The result is fed <b>back into the model</b> as new context.',code:'{ "<span class=ky>tool_result</span>": <span class=nm>792792</span> }',lit:['tool','model2']},
+    {cap:'Now grounded in a real answer, the model writes the final reply.',code:'"847 × 936 = <span class=st>792,792</span>."',lit:['model2','answer']}
+  ];
+  let st=-1;
+  function draw(){
+    const lit=st>=0?steps[st].lit:[];
+    const seen={};
+    let s='';
+    // edges
+    const edges=[['user','model'],['model','tool'],['tool','model2'],['model2','answer']];
+    edges.forEach(([a,b],i)=>{
+      const na=nodes.find(n=>n.id===a),nb=nodes.find(n=>n.id===b);
+      const active=st>=0&&steps[st].lit.includes(a)&&steps[st].lit.includes(b);
+      s+='<line x1="'+na.x+'" y1="'+na.y+'" x2="'+nb.x+'" y2="'+nb.y+'" stroke="'+(active?'#2ee6c0':'#26343c')+'" stroke-width="'+(active?3:1.5)+'" marker-end="url(#ah)"/>';
+    });
+    nodes.forEach(n=>{
+      if(seen[n.x+'_'+n.y])return;seen[n.x+'_'+n.y]=1;
+      const on=lit.includes(n.id)||(n.id==='model2'&&lit.includes('model2'));
+      s+='<rect x="'+(n.x-58)+'" y="'+(n.y-26)+'" width="116" height="52" rx="9" fill="'+(on?'#0e2420':'#0a0f12')+'" stroke="'+(on?'#2ee6c0':'#26343c')+'" stroke-width="'+(on?2.5:1.5)+'"/>';
+      s+='<text x="'+n.x+'" y="'+(n.y-3)+'" text-anchor="middle" fill="'+(on?'#eafff9':'#8295a0')+'" font-size="13" font-family="JetBrains Mono" font-weight="700">'+n.t+'</text>';
+      s+='<text x="'+n.x+'" y="'+(n.y+15)+'" text-anchor="middle" fill="#56666e" font-size="10" font-family="JetBrains Mono">'+n.s+'</text>';
+    });
+    svg.innerHTML='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#26343c"/></marker></defs>'+s;
+  }
+  function step(){st=(st+1)%steps.length;draw();cap.innerHTML=steps[st].cap;code.innerHTML=steps[st].code||'<span style="color:#56666e">— no tool call this step —</span>';}
+  document.getElementById('toolStep').onclick=step;
+  document.getElementById('toolReset').onclick=()=>{st=-1;draw();cap.innerHTML='Press step to walk a real example: "what\'s 847 × 936?"';code.innerHTML='';};
+  draw();
+})();
+
+/* ============ RAG DECISION ============ */
+(function(){
+  const cards=document.getElementById('ragCards'),rec=document.getElementById('ragRec'),svg=document.getElementById('ragSvg');
+  const info={
+    prompt:{r:'<b>Use prompting</b> when the facts are few and you have them on hand. Cheapest, instant, no infrastructure — but everything must fit in the context window each call.',flow:['your question + pasted facts','model','answer']},
+    rag:{r:'<b>Use RAG</b> for a large or constantly-changing knowledge base (your whole client archive). You retrieve only the relevant slice per query, so it scales past the context window and updates the instant your data does.',flow:['question','🔎 retrieve top docs (vector search)','question + docs → model','answer']},
+    ft:{r:'<b>Use fine-tuning</b> to change how it <em>behaves</em> — tone, format, a skill — not to load facts. It bakes patterns into the weights. Slow, needs examples, and it still won\'t know yesterday\'s data.',flow:['many example pairs','retrain weights','new default behavior']}
+  };
+  function drawFlow(steps){
+    const n=steps.length,gap=860/n;let s='<defs><marker id="rah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2ee6c0"/></marker></defs>';
+    steps.forEach((t,i)=>{
+      const x=gap*i+gap/2;
+      s+='<rect x="'+(x-gap/2+8)+'" y="50" width="'+(gap-16)+'" height="54" rx="9" fill="#0a0f12" stroke="#1c8f78" stroke-width="1.5"/>';
+      // wrap text
+      const words=t.split(' ');let lines=[''];words.forEach(w=>{if((lines[lines.length-1]+' '+w).trim().length>16)lines.push(w);else lines[lines.length-1]=(lines[lines.length-1]+' '+w).trim();});
+      lines.slice(0,3).forEach((ln,li)=>{s+='<text x="'+x+'" y="'+(72+li*15)+'" text-anchor="middle" fill="#cfe3df" font-size="11" font-family="JetBrains Mono">'+ln+'</text>';});
+      if(i<n-1)s+='<line x1="'+(x+gap/2-8)+'" y1="77" x2="'+(x+gap/2+8)+'" y2="77" stroke="#2ee6c0" stroke-width="2" marker-end="url(#rah)"/>';
+    });
+    svg.innerHTML=s;
+  }
+  function pick(a){cards.querySelectorAll('.acard').forEach(c=>c.classList.toggle('on',c.dataset.a===a));rec.innerHTML=info[a].r;drawFlow(info[a].flow);}
+  cards.querySelectorAll('.acard').forEach(c=>c.onclick=()=>pick(c.dataset.a));
+  pick('prompt');
+})();
+
+/* ============ CHAIN OF THOUGHT ============ */
+(function(){
+  const badEl=document.getElementById('cotBad'),goodEl=document.getElementById('cotGood'),
+        badV=document.getElementById('cotBadV'),goodV=document.getElementById('cotGoodV');
+  const bad=['$0.10.'];
+  const good=['Let ball = x.','Bat = x + 1.00.','x + (x+1.00) = 1.10','2x + 1.00 = 1.10','2x = 0.10','x = $0.05.'];
+  async function type(el,arr,cls){
+    el.innerHTML='';
+    for(let i=0;i<arr.length;i++){const span=document.createElement('div');span.className='cot-tok';span.textContent=arr[i];el.appendChild(span);await wait(i===0?200:380);}
+  }
+  let busy=false;
+  async function run(){
+    if(busy)return;busy=true;badV.textContent='';goodV.textContent='';
+    await Promise.all([type(badEl,bad),type(goodEl,good)]);
+    badV.textContent='✗ wrong — the gut answer most people (and rushed models) blurt.';
+    goodV.textContent='✓ correct — the steps forced the real arithmetic.';
+    busy=false;
+  }
+  document.getElementById('cotRun').onclick=run;
+  document.getElementById('cotReset').onclick=()=>{if(busy)return;badEl.innerHTML='';goodEl.innerHTML='';badV.textContent='';goodV.textContent='';};
+})();
+</script>
+</body>
+</html>

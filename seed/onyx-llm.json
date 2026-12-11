@@ -1,0 +1,422 @@
+{
+  "format": "trainhub-course",
+  "version": 1,
+  "course": {
+    "title": "How language models work",
+    "summary": "The ideas behind the model Modesty runs: training, tokens, attention, sampling, quantization, Mixture-of-Experts, caching, tool use and retrieval, tied to the Onyx stack.",
+    "description_md": "A plain-language tour of how a language model is grown, how it writes, how it is squeezed onto a GPU and made fast, and how it becomes an agent. Every idea is linked to the real system: Modesty, Barbatos and Qwen4-35B-A3B.\n\n**Who it's for:** anyone working on or around Modesty who needs to reason about the model: developers, admins, and curious staff.\n\n**Passing means** you can explain why the model behaves as it does (confident mistakes, context limits, sampling), estimate whether a model fits on a GPU, and choose between prompting, retrieval and fine-tuning.\n\n| Part | Lessons | Test |\n|---|---|---|\n| 1 | How a model is grown; how it writes | Quiz 1 |\n| 2 | Fitting and speed; from predictor to agent | Quiz 2 |\n| — | All four | Final |\n\n**Grading.** Quizzes 20% each, final 60%. Pass mark 70%.",
+    "published": true,
+    "labs_weight": 0
+  },
+  "lessons": [
+    {
+      "title": "How a model is grown",
+      "body_md": "# How a model is grown\n\nAn AI model isn't built like a bridge; it's **grown**. People design the shape and write the training loop, both simple enough to sketch on a napkin. Then the loop finds settings for billions of knobs that nobody chose by hand. That gap, between a simple recipe and a result we can't fully explain, runs through this whole course.\n\n:::diagram steps The life cycle of a language model\nper_row: 5\nstep: Architecture | the empty body plan\nstep: Pretraining | predict the next token, trillions of times\nstep: Base model | knows a lot, no manners\nstep: Fine-tuning | SFT, then preference training\nstep: Inference | frozen knobs, one token at a time\n:::\n\n## The architecture and the knobs\n\nLanguage models use the **Transformer** architecture: a stack of layers, mostly multiplications plus a step called *attention*. The architecture is only the shape. What gets filled in are the **parameters** (also called **weights**): numbers, like tiny knobs. Large models have billions of them, and at the start every one is random noise.\n\n## Tokens: what the model reads\n\nA model can't read letters. A **tokenizer** chops text into **tokens**, chunks of words from a fixed vocabulary. Common words are usually one token; long or rare words split into several. Each token becomes a list of numbers (an *embedding*). Numbers in, numbers out.\n\nBecause attention reads all tokens at once, the model needs to be told their **order**. That is **positional encoding**: each position gets a numeric fingerprint added to its token. The original Transformer used sine and cosine waves; most large models today use a variant called RoPE.\n\n## The training loop\n\nThe goal is almost silly in its simplicity: **predict the next token**. Show the model \"The cat sat on the\" and ask what comes next. The answer is already in the text, so no one needs to label anything. This is called *self-supervised* learning.\n\n:::diagram flow One training step\nbox: Forward pass | guess the next token\nbox: Loss | how wrong was the guess?\nbox: Backpropagation | blame for every knob\nbox: Gradient descent | nudge every knob a little\narrow: 1 -> 2\narrow: 2 -> 3\narrow: 3 -> 4\narrow: 4 -> 1 | repeat, trillions of times\n:::\n\n1. **Forward pass:** the tokens flow through every layer and out comes a probability for every token in the vocabulary.\n2. **Loss:** compare the guess with the real next token. The *loss* is one number for how confidently wrong it was.\n3. **Backpropagation:** run the error backwards to work out how much each knob contributed.\n4. **Gradient descent:** the optimizer nudges each knob a tiny step towards less error. The step size is the *learning rate*.\n\nGrammar, facts, reasoning and code all emerge as a side effect of getting very good at this one game.\n\n## From base model to assistant\n\nPretraining produces a **base model**: knowledgeable, but it only autocompletes. Ask it a question and it may continue your sentence instead of answering. Two more stages turn it into an assistant:\n\n- **Supervised fine-tuning (SFT):** train on many example conversations so it learns the format (a person asks, the assistant answers).\n- **Preference training (such as RLHF):** people rank answers, and the model is trained to prefer the helpful, honest ones.\n\n## The part nobody fully explains\n\nTrain a small network on a fixed set of maths problems and it **memorizes** them quickly: perfect on training data, poor on new problems. Keep training long after it looks finished, and it can suddenly **generalize**. This is called **grokking**. Nobody can yet predict when it will happen, or promise that it will. It is a reminder that the training recipe is understood far better than what it produces.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 30,
+      "requires_signoff": false
+    },
+    {
+      "title": "How a model writes",
+      "body_md": "# How a model writes\n\nAfter training, the knobs are **frozen**. Using the model is called **inference**: it writes **one token at a time**, and each token it picks is fed back in to produce the next. This is called *autoregressive* generation.\n\n## Attention: every word weighs every other\n\nWhen the model works out what a word means here, it lets that word look at every other word and decide how much each one matters. \"It\" looks back to find its noun; a verb looks for its subject and object. That weighting is **attention**.\n\nOrder and role matter: in \"dog bites man\" and \"man bites dog\", \"bites\" attends to different neighbours in different roles. Real models run many attention patterns in parallel (*heads*), each learning a different relationship, stacked across many layers.\n\n## Embeddings: meaning as geometry\n\nEach token becomes a vector, a point in a space with thousands of dimensions. Training places related meanings close together: \"invoice\" near \"ledger\", \"cat\" near \"dog\". **Distance is similarity.** You can even do arithmetic: *king − man + woman* lands near *queen*.\n\nThis is what makes **search by meaning** possible: to find documents relevant to a question, find the vectors nearest to it. Modesty's `zvec-grep` plugin works this way.\n\n## The context window\n\nAt every step, the model rereads everything so far: your prompt plus every token it has written. The **context window** is the hard limit on how many tokens fit in that reread. It is **not memory**: nothing carries over between conversations on its own, and in a very long conversation the oldest material can fall out of view. Barbatos serves Qwen4 with a context of up to 262,144 tokens.\n\n## Sampling: how the next token is picked\n\nAt each step the model produces a probability for every possible next token. How you pick from that list shapes the output.\n\n| Setting | What it does |\n|---|---|\n| **Temperature** | Reshapes the odds. Low: almost always the favourite (predictable). High: more adventurous, eventually weird. |\n| **Top-k** | Keep only the *k* most likely tokens. |\n| **Top-p** (nucleus) | Keep the smallest set of tokens whose probabilities add up to *p*. |\n| **Min-p** | Drop tokens much less likely than the favourite. |\n| **Repetition penalty** | Push down tokens that were just used. |\n\nFor facts and code, use **low temperature and a tight top-p**: boring and correct. For brainstorming, raise the temperature. Top-k, top-p and min-p are the safety rail that removes the genuinely bad options before the dice are rolled. Barbatos does exact top-k, top-p and min-p sampling on the GPU.\n\n## Thinking out loud\n\nStrangely, a model gets more answers right if it writes out its reasoning first. Each token is a small, fixed amount of computation; forcing the answer into one token gives it one shot. Writing intermediate steps buys more computation, and each step becomes context for the next. This is **chain-of-thought**.\n\nClassic example: *A bat and a ball cost $1.10. The bat costs $1.00 more than the ball. How much is the ball?* The quick answer, 10 cents, is wrong. Worked step by step, ball + (ball + 1.00) = 1.10, so the ball costs **5 cents**.\n\n\"Reasoning models\" are trained to do this automatically, using a private scratchpad before answering. In Modesty, thinking is a dial: staff PCs use a **low** thinking level with a reasoning budget of 8,192 tokens, which keeps everyday answers fast. Harder problems need more thinking and take longer.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 30,
+      "requires_signoff": false
+    },
+    {
+      "title": "Making it fit and making it fast",
+      "body_md": "# Making it fit and making it fast\n\n## Quantization: fewer bits per knob\n\nEach parameter is a number, and numbers can be stored at different precisions. The memory needed for the weights is roughly:\n\n**memory (GB) ≈ parameters (billions) × bits per weight ÷ 8**\n\n| Precision | Bits | 70B model | 32B model |\n|---|---|---|---|\n| FP32 | 32 | ~280 GB | ~128 GB |\n| FP16 / BF16 | 16 | ~140 GB | ~64 GB |\n| INT8 / 8-bit | 8 | ~70 GB | ~32 GB |\n| INT4 / 4-bit | 4 | ~35 GB | ~16 GB |\n\n**Quantization** rounds each weight to fewer bits. Going from FP16 to 4-bit cuts memory by 4× and usually costs only a little quality. Lower still costs more, and quality falls off fastest in the last steps of compression. Always evaluate a quantized model before relying on it.\n\nThe firm's two GPUs show the trade-off:\n\n- **Production** (onyx-linux): one RTX PRO 6000 with 96 GB. Qwen4-35B-A3B is stored mostly in **NVFP4** (a 4-bit format) with some **Q8_0** (8-bit), which leaves most of the card free for the KV cache, enough for contexts of 262K tokens.\n- **Test box** (fenrir): one RTX 3090 with 24 GB. The same model only fits as a roughly 2-bit build (`UD-IQ2_XXS`, about 22 GB).\n\n## Mixture-of-Experts\n\n**Qwen4-35B-A3B** has about **35 billion** parameters in total, but only about **3 billion** are active for each token (\"A3B\"). It is a **Mixture-of-Experts** (MoE) model: many specialist sub-networks, with a router choosing a few for each token.\n\n- **Memory** depends on the **total**: every expert must be loaded on the GPU.\n- **Speed** depends on the **active** part: each step does roughly the work of a 3B model.\n\nSo MoE models are large to hold but fast to run.\n\n## The KV cache\n\nEach new token attends to every token before it. Done naively, step 100 would redo the work for tokens 1 to 99, and step 101 would redo it again. The **KV cache** stores each token's attention data (its *keys* and *values*) once, so each step only computes the new token. The cost is memory: the cache grows with context length, so longer context needs more GPU memory.\n\n**Prefix caching** goes a step further across requests. If many requests start the same way (the same long system prompt, say), the cache for that shared opening is computed once and reused.\n\nModesty is built around this. It **freezes the system prompt for the whole turn** and folds old turns down, so the opening Barbatos has already cached keeps matching. Modesty's telemetry reports a **KV hit %**.\n\n## Speculative decoding\n\nBig models are slow because they produce one token per pass. **Speculative decoding** lets a small, fast *draft* guess several tokens ahead, and the big model checks all the guesses in one pass, keeping the ones it agrees with. The output is the same as the big model alone; it just arrives faster.\n\nBarbatos's version is called **DFlash2**. It drafts up to 8 tokens ahead when one request is running, fewer when several are. It also uses *prompt lookup* (reusing text already in the prompt as a guess), *CUDA Graphs*, and *continuous batching* (working on every ready request at each step instead of waiting to fill a batch).\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 35,
+      "requires_signoff": false
+    },
+    {
+      "title": "From predictor to agent",
+      "body_md": "# From predictor to agent\n\n## Tool use\n\nA model can only produce text. So how does an agent run a test, search a file or call an API? The model learns a convention: instead of answering, it can produce a **tool call**, a small structured message saying \"run *this* function with *these* arguments\". The program around the model runs it for real and feeds the result back. The model reads the result and carries on.\n\n:::diagram flow The tool-call loop\nbox: Model | proposes a tool call\nbox: The gate | decide: run it or not?\nbox: Tool | runs for real\nbox: Result | fed back to the model\narrow: 1 -> 2\narrow: 2 -> 3 | allowed\narrow: 3 -> 4\narrow: 4 -> 1 | next step\n:::\n\nThe model only **proposes**. The program decides whether to run the tool and checks the result before handing it back. The model never touches the machine directly.\n\n**In Modesty, that gate is the policy.** Every proposed action is decided as **Auto, Confirm or Deny**. On staff PCs, writing files, running commands, using plugins and sending messages all wait for a person to confirm, and destructive commands are always denied.\n\n### TIR: tools inside the engine\n\nBarbatos adds **TIR** (tool-integrated reasoning): small, read-only tools run *inside* the GPU's generation loop with no round trip. They are `python_calc` (exact arithmetic), `ctx_grep`, `ctx_lines` and `ctx_info` (searching and reading the context). Staff PCs run with TIR **off** and use Modesty's ordinary, confirmed tools.\n\n## Giving it your data: prompting, retrieval or fine-tuning?\n\nA trained model is frozen. It doesn't know your clients, your ledgers or anything after its training. There are three ways to fix that, and people often pick the wrong one.\n\n| Approach | How it works | Use it for |\n|---|---|---|\n| **Prompting** | Paste the facts into the prompt | A handful of facts; instant, but limited by the context window |\n| **Retrieval (RAG)** | Find the right documents at question time and add them to the prompt | Large knowledge that changes |\n| **Fine-tuning** | Retrain the weights on examples | New **behaviour** or format, not new facts |\n\n> **The common mistake** is fine-tuning to teach facts (\"learn our client list\"). Facts change, retraining is slow, and the model can forget or blur them. Use retrieval for knowledge, fine-tuning for behaviour.\n\n### Retrieval done well\n\n1. Understand the question.\n2. Retrieve the most relevant chunks (by meaning, keywords, or both).\n3. Put them in the prompt with their source.\n4. Generate an answer from that context.\n5. **Check groundedness:** is every claim supported by the retrieved text? If not, flag it.\n\nCommon failures: irrelevant chunks retrieved (fix the search or retrieve fewer), the answer contradicts the context (use clearer instructions and a grounding check), or nothing relevant found (improve the chunking or the search).\n\n**Modesty uses retrieval, not fine-tuning, for firm knowledge:**\n\n- memory banks: a private bank per desk plus the read-only `firm-shared` bank,\n- semantic search with `zvec-grep`,\n- document conversion with `anydoc-mcp`,\n- tax and accounting guidance from `openaccountants`.\n\nClient data is never used to train anything: the staff scopes are marked `no_rsi_export`.\n\n## The through-line\n\nNobody designed the intelligence. People designed the architecture and the training loop, and gradient descent found a setting of billions of knobs that works. We can't read most of those knobs, and we can't prove ahead of time that a model will generalize rather than memorize, yet it does. That is why the engineering around the model matters so much: the gate, the sources, the review. We trust the system, not the knobs.\n\nMark this lesson complete to finish the lessons.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 30,
+      "requires_signoff": false
+    }
+  ],
+  "tests": [
+    {
+      "title": "Quiz 1: how a model is grown and how it writes",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 20,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 8 questions. Pass mark 70%. You get two attempts; the correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "order",
+          "prompt_md": "Put one training step in order.",
+          "options": [
+            "Forward pass: guess the next token",
+            "Loss: measure how wrong the guess was",
+            "Backpropagation: work out each knob's share of the blame",
+            "Gradient descent: nudge every knob a little"
+          ],
+          "answer": null,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is a base model?",
+          "options": [
+            "The pretrained model before it is taught to act as an assistant",
+            "The smallest model in a family",
+            "A quantized model",
+            "The model the tokenizer uses"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does supervised fine-tuning teach?",
+          "options": [
+            "The format of being an assistant, from example conversations",
+            "New facts about your clients",
+            "How to tokenize text",
+            "How to run on a smaller GPU"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why does a model need positional encoding?",
+          "options": [
+            "Attention reads all tokens at once, so order must be added",
+            "To compress the model",
+            "To speed up the tokenizer",
+            "To stop it repeating itself"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "The context window is the model's long-term memory between conversations.",
+          "answer": false,
+          "explanation_md": "It is the limit on what the model can reread in one conversation; nothing persists by itself.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "For a factual answer about client numbers, which sampling settings are best?",
+          "options": [
+            "Low temperature and a tight top-p",
+            "High temperature and no top-p",
+            "Maximum temperature",
+            "Sampling settings make no difference"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why does writing out reasoning (chain-of-thought) improve answers?",
+          "options": [
+            "Each token is a fixed amount of computation; more tokens buy more computation, and each step becomes context for the next",
+            "It makes the model bigger",
+            "It searches the internet",
+            "It turns on fine-tuning"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "numeric",
+          "prompt_md": "A bat and a ball cost $1.10 together. The bat costs $1.00 more than the ball. How many **cents** does the ball cost?",
+          "answer": {
+            "value": 5,
+            "tolerance": 0
+          },
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 2: fitting, speed and agents",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 20,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 8 questions. Pass mark 70%. You get two attempts; the correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "numeric",
+          "prompt_md": "Roughly how many GB do the weights of a 70-billion-parameter model need at FP16 (16 bits per weight)?",
+          "answer": {
+            "value": 140,
+            "tolerance": 5
+          },
+          "explanation_md": "70 × 16 ÷ 8 = 140 GB.",
+          "points": 1
+        },
+        {
+          "type": "numeric",
+          "prompt_md": "Roughly how many GB do the weights of a 32-billion-parameter model need at 4 bits per weight?",
+          "answer": {
+            "value": 16,
+            "tolerance": 1
+          },
+          "explanation_md": "32 × 4 ÷ 8 = 16 GB.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Qwen4-35B-A3B is a Mixture-of-Experts model. What decides how much GPU memory its weights need?",
+          "options": [
+            "The total parameters (about 35B): every expert must be loaded",
+            "Only the active parameters (about 3B)",
+            "The context length only",
+            "The number of users"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does the KV cache save?",
+          "options": [
+            "Recomputing attention data for earlier tokens at every step",
+            "Disk space for the model file",
+            "Network traffic to the GPU",
+            "The training data"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why does Modesty freeze the system prompt for the whole turn?",
+          "options": [
+            "So the cached opening keeps matching and Barbatos can reuse it (prefix caching)",
+            "To stop users changing it",
+            "To save disk space",
+            "Because the model cannot read it twice"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "Speculative decoding changes the answer the big model would have given.",
+          "answer": false,
+          "explanation_md": "The big model checks the drafts, so the output is the same; it arrives faster.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "The firm wants Modesty to know its current client procedures. Which approach fits?",
+          "options": [
+            "Retrieval: find the right documents at question time",
+            "Fine-tune the model on the procedures",
+            "Raise the temperature",
+            "Use a bigger model"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "In the tool-call loop, who actually runs the tool?",
+          "options": [
+            "The program around the model, after its policy allows it",
+            "The model itself",
+            "The GPU driver",
+            "The user's browser"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Final: how language models work",
+      "kind": "exam",
+      "pass_pct": 70,
+      "time_limit_min": 45,
+      "max_attempts": 1,
+      "feedback": "score",
+      "availability": "assigned_only",
+      "weight": 60,
+      "shuffle": false,
+      "published": true,
+      "description_md": "45 minutes, one attempt, 12 questions worth 70 points. Pass mark 70%. Written answers are graded by your mentor, so your final score appears once they finish.\n\nYour answers save automatically. When the timer reaches zero the test submits itself.",
+      "mentor_notes_md": "Questions 11 and 12 are written answers.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "Why can a model state something false with complete confidence?",
+          "options": [
+            "It generates likely text; tone is not a measure of truth, and it may have no source for the claim",
+            "Its knobs are broken",
+            "The tokenizer lost the words",
+            "Confidence means it checked a source"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "single",
+          "prompt_md": "A long conversation starts mixing up details from its beginning. What is the likely cause?",
+          "options": [
+            "The context window: older material falls out of view or gets crowded out",
+            "The model was retrained mid-conversation",
+            "The KV cache was deleted",
+            "Temperature changed by itself"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does \"grokking\" show?",
+          "options": [
+            "A model can suddenly generalize long after it memorized its training data, and we can't yet predict when",
+            "Bigger models are always better",
+            "Tokens are words",
+            "Fine-tuning teaches facts"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "numeric",
+          "prompt_md": "How many GB do the weights of an 8-billion-parameter model need at 8 bits per weight?",
+          "answer": {
+            "value": 8,
+            "tolerance": 0.5
+          },
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which GPU can hold Qwen4-35B-A3B in its production form (mostly 4-bit) with lots of room for long context?",
+          "options": [
+            "The RTX PRO 6000 (96 GB) in onyx-linux",
+            "The RTX 3090 (24 GB) in fenrir",
+            "Neither",
+            "Any 8 GB card"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "single",
+          "prompt_md": "fenrir (the RTX 3090 test box) runs the same model as a roughly 2-bit build. What is the trade-off?",
+          "options": [
+            "It fits in 24 GB, at some cost to quality",
+            "It becomes more accurate",
+            "It needs less context",
+            "There is no trade-off"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "multi",
+          "prompt_md": "Which are speed techniques Barbatos uses? Select all that apply.",
+          "options": [
+            "Speculative decoding (DFlash2)",
+            "Prompt lookup",
+            "Continuous batching",
+            "CUDA Graphs",
+            "Fine-tuning on every request",
+            "Raising the temperature"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is TIR in Barbatos?",
+          "options": [
+            "Small read-only tools that run inside the GPU's generation loop, with no round trip",
+            "A type of quantization",
+            "The tokenizer",
+            "The training loop"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "short",
+          "prompt_md": "Which tool runs exact arithmetic inside Barbatos's generation loop? Type its name.",
+          "answer": {
+            "accepted": [
+              "python_calc"
+            ],
+            "case_sensitive": false,
+            "regex": false
+          },
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "single",
+          "prompt_md": "A retrieval answer contradicts the documents it retrieved. What check catches this?",
+          "options": [
+            "A groundedness check: is every claim supported by the retrieved text?",
+            "A higher temperature",
+            "A bigger context window",
+            "Fine-tuning"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 4
+        },
+        {
+          "type": "long",
+          "prompt_md": "Explain to a new colleague why the firm uses retrieval (memory banks and search) rather than fine-tuning to give Modesty firm knowledge. Mention at least two reasons.",
+          "rubric_md": "Full marks: facts change and retrieval stays current while retraining is slow; fine-tuning is for behaviour/format, not facts, and can blur or forget facts; retrieval can show its sources for review; client data is never used for training (no_rsi_export). Two solid reasons for 10, all for 15.",
+          "points": 15
+        },
+        {
+          "type": "long",
+          "prompt_md": "Explain, in plain words, what the KV cache does and why Modesty freezes the system prompt for the whole turn.",
+          "rubric_md": "Full marks: the cache stores each token's attention data so it is not recomputed each step; prefix caching reuses the cached opening across requests; freezing the system prompt keeps that opening identical so the cache keeps matching (KV hit %), saving time. Deduct 5 if prefix reuse is missing.",
+          "points": 15
+        }
+      ]
+    }
+  ]
+}

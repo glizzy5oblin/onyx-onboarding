@@ -1,0 +1,24 @@
+{
+  "name": "trainhub",
+  "version": "1.0.0",
+  "description": "Self-hosted training and testing platform: accounts, assignable courses and tests, auto-grading, progress overview.",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-serialize": "^0.14.0",
+    "@xterm/xterm": "^6.0.0",
+    "express": "^4.22.3",
+    "marked": "^18.4.1",
+    "multer": "^2.5.0",
+    "sanitize-html": "^2.18.2"
+  }
+}

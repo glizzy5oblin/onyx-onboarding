@@ -1,0 +1,309 @@
+{
+  "format": "trainhub-course",
+  "version": 1,
+  "course": {
+    "title": "Deploying and supporting Modesty",
+    "summary": "For the people who install, update and support Modesty on staff PCs: the setup, releases and heartbeat, hop-by-hop troubleshooting, and the boundaries of the job.",
+    "description_md": "How Modesty reaches a staff PC, how it is installed and updated, how to tell a healthy PC from a broken one, and what to do when something fails.\n\n**Who it's for:** staff assigned to set up or support Modesty workstations, new or existing. Take *Working with Modesty* first.\n\n**Passing means** you can set up a staff PC correctly, read the Fleet Health board, find which hop is failing when Modesty won't connect, and know when to stop and report instead of changing things you don't own.\n\n| Part | Lessons | Test |\n|---|---|---|\n| 1 | The staff setup; installing and updating | Quiz |\n| 2 | Hop-by-hop troubleshooting; rules and boundaries | Final |\n\n**Grading.** Quiz 30%, final 70%. Pass mark 70% on the quiz and 80% on the final.",
+    "published": true,
+    "labs_weight": 0
+  },
+  "lessons": [
+    {
+      "title": "How a staff PC is set up",
+      "body_md": "# How a staff PC is set up\n\nThis course is for the people who install, update and support Modesty on staff PCs. It assumes you have taken *Working with Modesty*.\n\n## The pieces and their addresses\n\n:::diagram flow From a staff PC to the model\nbox: Modesty app | staff PC\nbox: Local gateway | 127.0.0.1:8790 on the PC\nbox: The :8010 door | onyx-linux, over Tailscale\nbox: Barbatos | 127.0.0.1:8012, Qwen4-35B-A3B\narrow: 1 -> 2\narrow: 2 -> 3 | /v1/chat/completions\narrow: 3 -> 4 | routed by model name\n:::\n\n| Piece | Where | Notes |\n|---|---|---|\n| Modesty desktop app | Staff PC | Installed per user, no admin rights |\n| Modesty's local gateway | `127.0.0.1:8790` on the PC | Local only: no other machine can reach it |\n| The `:8010` door | `onyx-linux:8010` | Forwards each request to the engine serving the requested model. Staff PCs point here. |\n| Barbatos | `127.0.0.1:8012` on onyx-linux | Onyx's engine. Serves `qwen4-35b-a3b`, the only production model |\n| Hindsight memory | `:9177` on onyx-linux | Private bank per desk, plus `firm-shared` |\n| Team wiki (MCP) | SHATNER `:8095/mcp` | Hashed token per user; each user writes only to `team-wiki/<user>/` |\n| Fleet Health board | `:8778` | Receives each PC's heartbeat |\n| Release share | `\\\\SHATNER\\M\\modesty-deploy` | Where updates come from |\n\n## What the staff config says\n\nThe staff PC talks to the model like this (desk names and the tailnet name are left out here):\n\n```toml\nbase_url = \"http://onyx-linux.<tailnet>:8010/v1\"\nmodel = \"qwen4-35b-a3b\"\nthinking_level = \"low\"\ntir_mode = \"off\"\n```\n\n- **`tir_mode = \"off\"`**: TIR (tool-integrated reasoning, tools that run inside the GPU's generation loop) is turned off on staff PCs. Staff use Modesty's ordinary tools, which are confirmed.\n- **Limits:** answers up to 16,384 tokens, a reasoning budget of 8,192 tokens, and at most 40 tool rounds per turn.\n\n## The policy\n\n- `auto_approve = false`. Writes, commands, plugin calls and messages all need the user's confirmation.\n- 16 destructive command patterns are always denied, for example `format c:`, `rm -rf /`, `shutdown` and `clear-disk`.\n- Restricted models are hidden.\n\n## Two config layers\n\n| Layer | File | Who owns it | On update |\n|---|---|---|---|\n| Firm | `config.firm.toml` | The fleet (IT) | Overwritten |\n| Desk | `config.toml` | The user | Kept |\n\nThe desk layer can **never** remove a firm deny rule, weaken Confirm or Deny, turn on auto-approve, unhide a model, or send private memory to the shared bank. If a user reports that one of those happened, treat it as an incident.\n\n## Scopes\n\n`scopes.staff.toml` defines two scopes: **accounting** and **default** (shown as \"General\").\n\n- Both set `no_rsi_export = true`: nothing in them is exported for training.\n- Both deny access to Modesty's secret vault, its master key and `.ssh`.\n- The `bearden_clients` plugin is available only in the accounting scope.\n\n## Privacy\n\nThe model and client data stay local. Modesty can be configured for outside channels (Discord, Telegram, SMS, the peer relay), but they are **off** in the staff configuration. Turning one on is Jeff's decision. It changes how people reach Modesty; it does not move the model or client data off the firm's machines.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 30,
+      "requires_signoff": false
+    },
+    {
+      "title": "Installing, updating and monitoring",
+      "body_md": "# Installing, updating and monitoring\n\n## Installing on a staff PC\n\n:::diagram steps Setting up one staff PC\nper_row: 5\nstep: Install | `install-staff.ps1` as the staff user\nstep: Check | Accounting scope, test prompt\nstep: Excel | `wire-excel-modesty.ps1` (optional)\nstep: Fleet | heartbeat within 15 minutes\nstep: Hand over | show the user the approval box\n:::\n\n1. Run **`install-staff.ps1`** from the release share **as the staff user**. It installs per user and needs no admin rights. Add **`-EnableSage50`** only on accounting PCs authorized for Sage 50.\n2. The installer writes the firm config, the staff scopes, the plugin list and the memory bank settings. It adds Start-menu and desktop shortcuts.\n3. Open Modesty, choose the **Accounting** scope, and confirm that a test prompt is answered by `qwen4-35b-a3b`.\n4. Optional: run **`wire-excel-modesty.ps1`** to connect the Excel task pane.\n5. Within 15 minutes, check that the PC appears on the **Fleet Health board** with the expected version and channel, and with **auto-approve off**.\n\nNobody pastes a token into a document, an email or a ticket during setup.\n\n## Releases and updates\n\n:::diagram flow How an update reaches a PC\nbox: publish-release.ps1 | builds with npm ci, records SHA-256\nbox: Canary | a small group first\nbox: Stable | everyone\nbox: update-modesty.ps1 | at logon and daily\narrow: 1 -> 2\narrow: 2 -> 3 | promote\narrow: 3 -> 4\n:::\n\n- **`publish-release.ps1`** publishes a release to the **canary** channel, and later promotes it to **stable**. Publishing the desktop app starts with `npm ci`, so the build matches the lockfile exactly.\n- **`update-modesty.ps1`** runs at logon and once a day. It **checks the SHA-256 hash** of every file before replacing anything, and **rolls back** automatically if the new version's `/api/health` check fails.\n\nSo a bad release should stop at the canary group, and a broken install should undo itself.\n\n## Health: the heartbeat\n\n**`send-heartbeat.ps1`** posts to the Fleet Health board (`:8778`) every 15 minutes. It contains no personal data, only:\n\n- the Modesty version and release channel,\n- whether auto-approve is on,\n- the number of MCP tools,\n- the audit-chain status.\n\n| On the board | What it means | What you do |\n|---|---|---|\n| PC missing | No heartbeat: PC off, update broken, or network down | Check the PC is on and on Tailscale; check the app starts |\n| Old version on stable | The updater has not run or keeps rolling back | Run the updater by hand and read its log |\n| Auto-approve **on** | Should never happen on a staff PC | Treat it as an incident: tell Jeff |\n| Audit chain **broken** | The audit log was changed or damaged | Treat it as an incident: tell Jeff; don't \"fix\" the file |\n| Tool count changed | A plugin failed to start, or one was added | Compare with the expected plugin list |\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "If possible, have the learner set up one real staff PC with you watching, and find it on the Fleet Health board afterwards.",
+      "est_minutes": 30,
+      "requires_signoff": false
+    },
+    {
+      "title": "Troubleshooting hop by hop: a case study",
+      "body_md": "# Troubleshooting hop by hop: a case study\n\nIn June 2026, before Modesty, a staff member's desktop app could \"sort of\" reach the old AI server but never fully connect. The system is retired, but the way the problem was solved is exactly how you should debug Modesty today.\n\n## What happened\n\nThe old setup was a Hermes Desktop app talking to a dashboard on the old GPU server over Tailscale. Three ports were plausible:\n\n| Port | Service | Was it the right one? |\n|---|---|---|\n| 8642 | Local API, bound to `127.0.0.1` (\"this machine only\") | No: other machines can't reach it |\n| 8644 | Webhook listener | No: alive, but for a different job |\n| 9119 | Dashboard backend: REST to test, then a WebSocket for the live connection | **Yes** |\n\nThe timeline:\n\n1. **Ping worked.** The network path was fine.\n2. **Port 9119 was closed.** The dashboard wasn't running, even though other services were.\n3. **Dashboard started; the browser page loaded.** HTTP worked.\n4. **\"Test remote\" passed, but \"Save and reconnect\" failed.** The REST check worked; the live path didn't.\n5. **The WebSocket returned 403 Forbidden.** The live gateway was turned off.\n6. **Restarted with the missing flag (`--tui`).** The WebSocket returned `101 Switching Protocols`, and the user got in.\n\n## Why it was confusing: half-good signals\n\nEach check was true but proved only part of the path:\n\n:::diagram steps What each check actually proves\nper_row: 5\nstep: Ping works | network only\nstep: Page loads | HTTP works\nstep: Test passes | REST + login\nstep: WebSocket 101 | the live path\nstep: Reconnect works | end to end\n:::\n\nA passing check only proves its own hop. Work through the hops in order, and don't stop at the first green light.\n\n## The same method for Modesty today\n\n| Hop | Check | If it fails |\n|---|---|---|\n| 1. Network | The PC is on Tailscale and can reach `onyx-linux` | Fix Tailscale on the PC, or check the machine is up |\n| 2. The door | `http://onyx-linux:8010/v1/models` lists `qwen4-35b-a3b` | The door or Barbatos is down: **report to Jeff**; don't restart it yourself |\n| 3. The PC's gateway | `http://127.0.0.1:8790/api/health` on the PC answers OK | The app or its gateway isn't running: restart the app; reinstall if needed |\n| 4. A real turn | A test prompt in the Accounting scope gets an answer | Read the error: model name, config, or a plugin failing to start |\n\nOther lessons from the incident:\n\n- **Bind to the narrowest address.** The old dashboard was bound to the Tailscale address, not `0.0.0.0` (every interface).\n- **Tokens are passwords.** They never go in notes, screenshots, tickets or shared docs. A restarted service can issue a new token, which makes the old one stale.\n- **Write the runbook down.** Boring checklists are what you want during live debugging.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "The case study is the June 2026 Hermes Desktop incident (now retired). Addresses and names in it are stand-ins.",
+      "est_minutes": 30,
+      "requires_signoff": false
+    },
+    {
+      "title": "Rules and boundaries for admins",
+      "body_md": "# Rules and boundaries for admins\n\n## What you may and may not do\n\n| You may | You may not |\n|---|---|\n| Run `install-staff.ps1` and the Excel wiring script on a staff PC | Restart services on onyx-linux or SHATNER |\n| Run the updater on a PC and read its log | Change server settings |\n| Check the Fleet Health board | Add users |\n| Check the `:8010` door and the PC's own health endpoint | Turn on auto-approve, or edit the firm config by hand |\n| Report problems with evidence | Put any token, key or password in a document, email or ticket |\n\nIf a login, install or check fails in a way you can't fix on the PC: **stop and report** to Jeff, with what you checked and what you saw.\n\n## Secrets\n\n- Modesty keeps secrets in an encrypted vault (`~/.modesty/vault.enc`). Tools refer to them by handle (`secret://scope/name`), never by value.\n- A redactor removes credentials from text before they reach the model, the logs or the screen.\n- Both staff scopes deny access to the vault, its master key and `.ssh`.\n- The team wiki gives each user a hashed token. Each user writes only to their own folder.\n\nIf a secret ever appears where it shouldn't (a screenshot, a ticket, a chat), treat it as compromised: tell Jeff so it can be replaced.\n\n## Incidents\n\nTreat these as incidents and report them straight away:\n\n- auto-approve shows **on** for a staff PC,\n- the audit chain shows **broken**,\n- a desk's config somehow removed a deny rule, or unhid a model,\n- client data appears to have left the firm's machines,\n- a secret was exposed.\n\n## The old system's names\n\nYou will still meet some old names:\n\n- **Muse**, **Hermes Desktop**, the RTX 5090 server and vLLM on `:8001` are the retired setup.\n- The Sage 50 plugin is still called **`hermes-sage50`**: read-only, and installed only on authorized accounting PCs.\n- **fenrir** is the RTX 3090 test machine. It is not production, and staff PCs never point at it.\n\nMark this lesson complete to finish the lessons.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 20,
+      "requires_signoff": false
+    }
+  ],
+  "tests": [
+    {
+      "title": "Quiz: the staff setup",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 12,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 30,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 12 minutes, 9 questions. Pass mark 70%. You get two attempts; the correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "Which address does a staff PC's Modesty config point at for the model?",
+          "options": [
+            "`onyx-linux:8010/v1` (the door)",
+            "`onyx-linux:8012` (Barbatos directly)",
+            "`fenrir`",
+            "A public AI service"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does the `:8010` door do?",
+          "options": [
+            "Forwards each request to the engine serving the requested model",
+            "Stores memories",
+            "Hosts the team wiki",
+            "Runs the updater"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "TIR (tools inside the GPU generation loop) is turned on for staff PCs.",
+          "answer": false,
+          "explanation_md": "Staff PCs use `tir_mode = \"off\"`.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "A user edits their desk `config.toml` to turn on auto-approve. What happens?",
+          "options": [
+            "Nothing: the desk layer cannot weaken the firm policy",
+            "Auto-approve turns on for that PC",
+            "The PC stops working",
+            "It turns on until the next update"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "multi",
+          "prompt_md": "What is in the heartbeat each PC sends? Select all that apply.",
+          "options": [
+            "Version and release channel",
+            "Whether auto-approve is on",
+            "Number of MCP tools",
+            "Audit-chain status",
+            "The user's recent prompts",
+            "Client names"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation_md": "No personal or client data.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "When should you add `-EnableSage50` to the installer?",
+          "options": [
+            "Only on accounting PCs authorized for Sage 50",
+            "On every PC",
+            "Never",
+            "Only on admin PCs"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "order",
+          "prompt_md": "Put the steps for setting up a staff PC in order.",
+          "options": [
+            "Run `install-staff.ps1` as the staff user",
+            "Open Modesty, choose Accounting, send a test prompt",
+            "Optionally run `wire-excel-modesty.ps1`",
+            "Check the PC on the Fleet Health board"
+          ],
+          "answer": null,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "An update fails its health check after installing. What does the updater do?",
+          "options": [
+            "Rolls back to the previous version",
+            "Keeps the broken version",
+            "Deletes Modesty",
+            "Emails the user"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "short",
+          "prompt_md": "Which release channel gets a new version first? Type its name.",
+          "answer": {
+            "accepted": [
+              "canary"
+            ],
+            "case_sensitive": false,
+            "regex": false
+          },
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Final: deploying and supporting Modesty",
+      "kind": "exam",
+      "pass_pct": 80,
+      "time_limit_min": 40,
+      "max_attempts": 1,
+      "feedback": "score",
+      "availability": "assigned_only",
+      "weight": 70,
+      "shuffle": false,
+      "published": true,
+      "description_md": "40 minutes, one attempt, 10 questions worth 80 points. Pass mark 80%. Written answers are graded by your mentor, so your final score appears once they finish.\n\nYour answers save automatically. When the timer reaches zero the test submits itself.",
+      "mentor_notes_md": "Questions 9 and 10 are written. In 9 look for the hops in order with the right check at each; in 10 for stop-and-report and no secrets in the ticket.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "The Fleet Health board shows auto-approve **on** for a staff PC. What do you do?",
+          "options": [
+            "Treat it as an incident and tell Jeff",
+            "Ignore it; users may choose",
+            "Turn it off by editing the firm config by hand",
+            "Reinstall Windows"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "The board shows a PC's audit chain as broken. What do you do?",
+          "options": [
+            "Report it as an incident; don't try to repair the log file",
+            "Delete the audit log so it starts fresh",
+            "Ignore it if Modesty still works",
+            "Run the updater twice"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "A user says Modesty answers nothing. The PC is on Tailscale and `onyx-linux:8010/v1/models` lists `qwen4-35b-a3b`. Which hop do you check next?",
+          "options": [
+            "The PC's own Modesty gateway and app",
+            "The Tailscale network",
+            "Barbatos on onyx-linux",
+            "The release share"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "`onyx-linux:8010/v1/models` does not answer from any PC. What do you do?",
+          "options": [
+            "Report it to Jeff with what you checked; don't restart the server yourself",
+            "Restart Barbatos",
+            "Point staff PCs at fenrir",
+            "Turn on Discord so staff can still work"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "In the June 2026 incident, \"Test remote\" passed but the live connection failed. What did that show?",
+          "options": [
+            "A passing check only proves its own hop; the live path was still broken",
+            "The network was down",
+            "The token was wrong",
+            "Everything was fine"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "multi",
+          "prompt_md": "Which of these must you NOT do? Select all that apply.",
+          "options": [
+            "Restart services on onyx-linux",
+            "Change server settings",
+            "Add users",
+            "Put a token in a ticket",
+            "Run the updater on a staff PC",
+            "Check the Fleet Health board"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why is binding a service to `0.0.0.0` riskier than to one specific address?",
+          "options": [
+            "`0.0.0.0` listens on every network interface, which can expose it more widely than intended",
+            "It is slower",
+            "It disables encryption",
+            "It only works on Windows"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "Turning on the Discord or Telegram channel moves the model and client data off the firm's machines.",
+          "answer": false,
+          "explanation_md": "It changes how people reach Modesty; the model and client data stay local. It is Jeff's decision either way.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "A new user reports: \"Modesty opened, but every request fails.\" Write the checks you would make, in order, and what each one proves.",
+          "rubric_md": "Full marks: 1) PC on Tailscale and can reach onyx-linux (network); 2) the :8010 door lists qwen4-35b-a3b (door and engine); 3) the PC's local Modesty gateway answers its health check (app/gateway); 4) a test prompt in the Accounting scope (end to end), reading the error. Stops and reports to Jeff if the server side fails. Deduct 5 per missing hop; 10 for restarting server services.",
+          "points": 20
+        },
+        {
+          "type": "long",
+          "prompt_md": "You find a screenshot in a shared ticket that shows a team-wiki token. Describe what you do.",
+          "rubric_md": "Full marks: treat it as compromised; remove or restrict the screenshot without copying the token anywhere else; tell Jeff so the token can be replaced; don't paste the token into the report. Deduct 10 if the answer copies the token into a message or ignores it.",
+          "points": 20
+        }
+      ]
+    }
+  ]
+}

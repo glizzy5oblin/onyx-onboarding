@@ -1,0 +1,443 @@
+{
+  "format": "trainhub-course",
+  "version": 1,
+  "course": {
+    "title": "Working with Modesty",
+    "summary": "For all firm staff, new and existing: what Modesty is, how to use it safely at your desk, and how to give it work that comes back right.",
+    "description_md": "Modesty is the firm's AI agent platform, built by Onyx. It runs on the firm's own hardware, and you use it from the desktop app on your PC. This course covers what it is, how your desk is set up, how to give it tasks (the 6-step framework and C-R-E-F-O), its risks, and when to use it.\n\n**Who it's for:** every staff member who uses Modesty. Existing staff who used the old Muse system should take it too: the app, the rules and the tools have changed.\n\n**Passing means** you can use Modesty on real client work: pick the right scope, approve or decline its requests knowingly, write instructions it can act on, and review its output before anything leaves the firm.\n\n| Part | Lessons | Test |\n|---|---|---|\n| 1 | What Modesty is; your desk | Quiz 1 |\n| 2 | The 6-step framework; C-R-E-F-O | Quiz 2 |\n| 3 | Risks and review; when to use it | Final |\n\n**Grading.** Quiz 1 20%, Quiz 2 20%, final 60%. Pass mark 70% on each quiz and 75% on the final.",
+    "published": true,
+    "labs_weight": 0
+  },
+  "lessons": [
+    {
+      "title": "What Modesty is",
+      "body_md": "# What Modesty is\n\n**Onyx** (Onyx Intelligence Systems) is the company. **Modesty** is its product: an AI agent platform. At the firm, Modesty runs on the firm's own hardware, and you use it from an app on your own PC.\n\nModesty is **not a chatbot**. A chatbot gives you a chat window and some text back. Modesty is closer to a junior staff member who reads instantly and can work on several things at once. It can read and search documents, draft workpapers, run calculations, and (with your approval) create or change files.\n\n:::diagram flow Where your request goes\nbox: Your PC | the Modesty desktop app\nbox: Private network | Tailscale, firm only\nbox: onyx-linux | Barbatos runs the model\narrow: 1 -> 2 | your task\narrow: 2 -> 3 | to the model\narrow: 3 -> 1 | the answer comes back\n:::\n\n## The three parts\n\n| Part | What it is | Where it lives |\n|---|---|---|\n| **Modesty desktop app** | The app you type into. It applies the safety rules, keeps the audit log and runs the tools. | Your PC (Start menu and desktop shortcut) |\n| **Barbatos** | Onyx's own inference engine: the program that runs the AI model on a graphics card (GPU). | The inference machine *onyx-linux*, on one NVIDIA RTX PRO 6000 (96 GB) |\n| **Qwen4-35B-A3B** | The AI model itself. It is the only model the firm runs today. | Loaded into Barbatos |\n\n\"35B\" means the model has about 35 billion parameters in total. \"A3B\" means only about 3 billion are active for each word it writes. That design (called Mixture-of-Experts) is what makes it fast for its size.\n\n## Privacy: the model and client data stay local\n\nThis is the rule for data privacy and personal information (PII):\n\n- The model runs on the firm's own machine, not a public AI service such as ChatGPT or Gemini.\n- Your PC reaches it only over the firm's **private network** (Tailscale).\n- Client data is **never used to train** a model. The Accounting and General workspaces are both marked so that nothing in them is exported for training.\n\nModesty *can* be set up to answer through outside channels such as Discord or Telegram if the firm decides to turn that on. That changes how people reach Modesty. It does not move the model or client data off the firm's machines.\n\n## Not your ChatGPT\n\n| Public chatbots | Modesty at the firm |\n|---|---|\n| Cloud website | App on your PC; model on the firm's own GPU |\n| Cannot touch your files | Reads and writes files and runs scripts, **with your approval for every change** |\n| Forgets each session | A private memory bank for your desk, plus a shared firm bank |\n| Tell it a task, get text back | Give it a mission; it uses tools and reports back |\n| Your data may train the vendor's model | Client data stays local and is never used for training |\n| The vendor's rules | The firm's rules: confirm before changes, a fixed list of always-denied commands |\n\n## Missions, not questions\n\nThe biggest shift is from asking questions to giving missions. \"What is a 1099?\" is a question; any chatbot can answer it. \"Review the three prior-year audit programs in the engagement folder, list every document we requested, and draft this year's request email\" is a mission: Modesty finds the files, reads them, compares them and drafts the result for you to review.\n\n> **The #1 mistake** new users make is treating Modesty like a search box: one vague line, then disappointment. The rest of this course is about giving it the right work in the right way.\n\n## Where it came from\n\nBefore Modesty, the firm used a system called **Muse**, built on a different platform (Hermes Agent) and reached through Discord and Telegram. Muse is out of date. If you see old notes that mention Muse, a \"vault\", \"Forge\" or an RTX 5090, they describe the old setup.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 20,
+      "requires_signoff": false
+    },
+    {
+      "title": "Your desk: the app, scopes, approvals and tools",
+      "body_md": "# Your desk: the app, scopes, approvals and tools\n\n## Opening Modesty\n\nIT installs the Modesty desktop app for you. Open it from the Start menu or the desktop shortcut. You do not go to a website.\n\nBefore you type a task, pick a **workspace scope**:\n\n| Scope | Use it for | What it adds |\n|---|---|---|\n| **Accounting** | Client work | The client tools (`bearden_clients`) |\n| **General** | Everything else | — |\n\nBoth scopes are marked `no_rsi_export`, which means nothing you do in them is ever exported to train a model. Both also block access to Modesty's own secret store and to SSH keys.\n\n## Approve or decline: the Confirm policy\n\nEvery action Modesty wants to take is decided as **Auto**, **Confirm** or **Deny**.\n\n:::diagram flow Every action passes one gate\nbox: Modesty proposes | write a file, run a command…\nbox: The policy | Auto, Confirm or Deny\nbox: You | approve or decline\nbox: Action runs | and is logged\narrow: 1 -> 2 | request\narrow: 2 -> 3 | Confirm\narrow: 3 -> 4 | approve\narrow: 2 -> 1 | Deny | red\n:::\n\nOn staff PCs nothing that changes things is automatic. These always ask you first:\n\n- writing or changing a file,\n- running a command or script,\n- using a plugin tool,\n- sending a message.\n\nSixteen destructive command patterns, such as formatting a disk, deleting everything or shutting down the PC, are **always denied**. They stay denied even if someone turns auto-approve on.\n\n> **Read before you click.** The approval box shows exactly what Modesty is about to do. Your click is your signature: if you don't understand the request, decline it and ask why.\n\n## Your tools (plugins)\n\n| Plugin | What it does |\n|---|---|\n| `openaccountants` | Tax and accounting guidance |\n| `anydoc-mcp` | Converts PDFs, Word, Excel and PowerPoint files, with OCR for scans |\n| `zvec-grep` | Searches documents by meaning, not just exact words |\n| `cua-history` | Read-only history of what happened on your workstation |\n| `bearden_clients` | Client tools, only in the Accounting scope |\n| `hermes-sage50` | Read-only Sage 50 access, only on authorized accounting PCs |\n\nModesty can also split a big job into **sub-agents** that work in parallel. In Excel, the **Modesty task pane** lets you work beside your spreadsheet.\n\n## Memory\n\nModesty's long-term memory is called **Hindsight**. You have:\n\n- a **private bank** for your desk (named `staff-<computer name>`), where new memories go, and\n- read access to the shared **firm-shared** bank.\n\nYour private memories never flow into the shared bank on their own. If a remembered fact goes out of date, update the source and tell Modesty to forget the old fact.\n\n## Settings you can and can't change\n\nYour PC's settings come in two layers:\n\n- The **firm layer** is managed by IT and replaced on every update.\n- The **desk layer** holds your own preferences.\n\nThe desk layer can never remove a firm deny rule, weaken a Confirm or Deny rule, turn on auto-approve, unhide a restricted model, or send your private memory to the shared bank.\n\n## Updates and health checks\n\nUpdates arrive automatically:\n\n1. New versions go to a small **canary** group first, then to everyone (**stable**).\n2. Your PC checks each update's fingerprint (a SHA-256 hash) before installing it.\n3. If the new version fails its health check, your PC rolls back automatically.\n\nEvery 15 minutes your PC also reports its version and safety settings to the Fleet Health board. That report contains no client data.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "If you can, sit with the learner while they open Modesty, choose the Accounting scope and decline one request on purpose, so they see the approval box.",
+      "est_minutes": 25,
+      "requires_signoff": false
+    },
+    {
+      "title": "The 6-step task framework",
+      "body_md": "# The 6-step task framework\n\nGood results come from good instructions. Use these six steps for any task bigger than a one-line question.\n\n:::diagram steps The 6-step task framework\nper_row: 3\nstep: 1. Define the goal | the specific, measurable outcome\nstep: 2. Provide context | client, years, files, background\nstep: 3. Specify the format | table, memo, checklist, email\nstep: 4. Set constraints | scope, sources, what not to do\nstep: 5. Review the output | numbers, sources, tone\nstep: 6. Iterate | specific corrections, not \"try again\"\n:::\n\n## 1. Define the goal\n\nWhat **specific, measurable outcome** do you need? \"Help with audits\" is vague. \"Create a 2026 audit engagement manual from the prior five years of audit programs, including the document request method\" is a goal Modesty can finish and you can check.\n\n## 2. Provide context\n\nModesty only knows what you tell it and what it can find. Say which client, which years, which type of work, and where the files are. \"Review the Acme Resources audit programs in the 2022–2025 engagement folders\" beats \"look at audit stuff.\"\n\n## 3. Specify the output format\n\nSay what the result should look like: a table with named columns, a one-page memo, a checklist, an email draft, an Excel sheet. If you have a template, point to it.\n\n## 4. Set constraints and guardrails\n\nSay what Modesty must *not* do, and what to stick to:\n\n- \"Only cover the 9 document request categories; do not go beyond that.\"\n- \"Use only the files in this folder; say so if something is missing.\"\n- \"Do not change the original workbook; write a new one.\"\n\n## 5. Review the output\n\nTreat the result like work from a capable new hire:\n\n- **Numbers:** cross-check figures against the source document.\n- **Relationships:** check entity relationships (parent, subsidiary, related party). They are a common failure point.\n- **Sources:** ask where each fact came from.\n- **Tone and audience:** is it right for the client, the staff member or the regulator who will read it?\n\n## 6. Iterate and refine\n\nGive specific corrections. \"Try again\" teaches nothing. A good correction says what is wrong and what right looks like:\n\n> \"Section 1.1 says we're the subsidiary of ParentCo, but the split-off makes us a separate entity. Correct the description to say we're related entities with common ownership, not parent and subsidiary.\"\n\n## A worked example\n\nOn an earlier system, Jeff asked for \"five years of audit programs reviewed and prep for 2026\". The assistant found and read the prior programs, identified the 9-category document request method, listed the account numbers involved, drafted a 14-section engagement manual and a client request email, generated a script to create the 2026 folder structure, and built a phased checklist. Then it checked its own work and caught two errors, one of them that entity relationship. It took about 15 minutes, against days of manual preparation, and **every piece still went through human review**. The same approach works in Modesty.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 25,
+      "requires_signoff": false
+    },
+    {
+      "title": "Prompting with C-R-E-F-O",
+      "body_md": "# Prompting with C-R-E-F-O\n\nThe 6-step framework is the whole job. **C-R-E-F-O** is the checklist for the instruction itself, the text you actually type.\n\n:::diagram steps C-R-E-F-O\nper_row: 5\nstep: C · Context | files, dates, clients, systems\nstep: R · Request | an action verb: review, compare, draft\nstep: E · Evidence | where to find the facts\nstep: F · Format | what the output looks like\nstep: O · Objections | what to avoid or flag\n:::\n\n| Letter | Ask yourself | Example |\n|---|---|---|\n| **C** Context | What background does Modesty need? | \"This is the 2026 audit for Acme Resources; prior programs are 2022 to 2025.\" |\n| **R** Request | What exactly should it do? Use an action verb. | \"Compare the four programs and **draft** a 2026 engagement manual.\" |\n| **E** Evidence | Where are the facts? | \"Use only the engagement folders on SHATNER and the 2024 request workbook.\" |\n| **F** Format | What should the output look like? | \"A table with Account number, Description and Balance columns.\" |\n| **O** Objections | What must it avoid or flag? | \"No PII. Flag anything you could not find instead of guessing.\" |\n\nOptional bonus: **an example**. \"Format the account list the way it appears in the 2024 document request #5.\"\n\n## What not to say\n\n| Bad prompt | Why it fails | Better prompt |\n|---|---|---|\n| \"Can you do this for me?\" | No context, no specifics, no expected output | \"Review the Acme Resources audit workpapers from 2022 to 2025 in the engagement folders. Extract the document request method and draft a 2026 engagement manual with 9 phased requests, including the relevant account numbers.\" |\n| \"I need a report on our client data\" | Which client? What data? What format? | \"From the 2025 year-end trial balance for Client B, create a comparative income statement, 2024 against 2025. Include the 15 largest account movements with the year-over-year variance.\" |\n| \"What do we know about bank recs?\" | Too open: Modesty doesn't know which aspect matters | \"Find our documentation on the bank reconciliation process, including the 2025 after-action review. Summarize the current method, its known limits and the planned changes for 2026.\" |\n\n## Progressive specificity, for big jobs\n\nSplit complex work into phases and check each one before moving on:\n\n1. **Scope:** \"Before you do any work, find the prior-year materials for the 2026 Acme Resources audit and list them with dates and document types, so I can confirm they're the right files.\"\n2. **Execute:** \"Those are right. Now create the engagement manual…\"\n3. **Deliverable:** \"Now draft the client email and the folder-creation script…\"\n4. **Quality:** \"Check your work. Cross-reference every account number against the source documents and flag any differences.\"\n\n> **Not sure how to phrase it?** Describe the task in your own words and ask Modesty what it needs to know. Asking before guessing is a feature.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "Ask the learner to rewrite one vague request from their own work using C-R-E-F-O.",
+      "est_minutes": 25,
+      "requires_signoff": false
+    },
+    {
+      "title": "Risks and your review",
+      "body_md": "# Risks and your review\n\nModesty is powerful, not infallible. These are the ways it goes wrong, and what you do about each.\n\n| Risk | What it looks like | What you do |\n|---|---|---|\n| **Hallucination** | A confident, plausible answer that is simply wrong, often when the sources are silent | Point it at the documents to use (the E in C-R-E-F-O), tell it to say when it can't find something, and ask \"where did you find that?\" |\n| **Over-confidence** (high risk) | Tone sounds certain whether or not the fact is | Never judge accuracy by tone. Verify numbers, dates and account references. |\n| **Context limits** | In a long chat about several clients, early details get mixed up | One topic per session. Ask for a summary of what it knows, and restate key facts in each new task. |\n| **Scope creep** | It goes off on a tangent or delivers more or less than you needed | State the scope and the boundary: \"only the 9 request categories.\" |\n| **Stale knowledge** | A memory, wiki page or old file is out of date, so the answer is too | Update the source, and tell Modesty to forget the old fact. |\n| **Legal and regulatory errors** | Subtle but material mistakes in tax positions, audit method or legal reasoning | You are the responsible professional. Licensed review and sign-off before anything leaves the firm. |\n\n## The three never-ever rules\n\n1. **Never** send a Modesty-generated document to a client, regulator or court without professional review and sign-off.\n2. **Never** treat a number, date or account reference as correct just because Modesty stated it confidently.\n3. **Never** put PII or confidential information into a prompt that you wouldn't want in a system log. Conversations are kept in session history, and every action is in the audit log.\n\n## Guardrails that protect you\n\n:::diagram flow Layers of protection\nbox: Firm-locked policy | Confirm for changes, 16 commands denied\nbox: Sources first | verify numbers, never invent records\nbox: Audit log | tamper-evident, every action\nbox: You | review and sign-off\narrow: 1 -> 2\narrow: 2 -> 3\narrow: 3 -> 4\n:::\n\n- **Confirm before anything changes.** Writes, commands, plugins and messages wait for your approval.\n- **Sources, not memory.** Modesty is briefed to verify numbers and never invent citations, balances or client records. If it cannot point to a source, treat the answer as a draft.\n- **Private infrastructure.** The model and client data stay local. Credentials are kept in an encrypted store and scrubbed from text before the model, the logs or the screen can see them.\n- **A tamper-evident audit log.** Every action is chained to the one before it with a SHA-256 hash, so a later edit to the log shows.\n- **You.** The final guardrail is human review.\n\n## What to check before you rely on an answer\n\n- **Numbers:** cross-check against the source document.\n- **Relationships:** parent, subsidiary and related parties are a common failure point. One real error was a manual calling a company \"the subsidiary of ParentCo\" when the two were related entities with common ownership.\n- **Tone and audience:** right for the person who will read it?\n- **Compliance:** does it follow firm standards, professional requirements and the engagement terms?\n\n## When Modesty stops to ask\n\nWhen Modesty wants to change something, it shows you exactly what it intends to do and waits. If a task is ambiguous, it should ask a question instead of guessing. Respond promptly and specifically. Decline anything you don't understand, and say why.\n\nMark this lesson complete to continue.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 25,
+      "requires_signoff": false
+    },
+    {
+      "title": "When to use Modesty, and when not to",
+      "body_md": "# When to use Modesty, and when not to\n\n## Use Modesty for\n\n- Reviewing and comparing prior-year audit programs and workpapers\n- Creating engagement letters, document request lists and audit program templates\n- Finding client history, prior positions and firm knowledge across many files\n- Generating folder structures, scripts and checklists for recurring work\n- Drafting client emails, internal memos and status reports (always reviewed before sending)\n- Reading bank statements, trial balances and other structured financial documents\n- Cross-referencing information across several source documents\n- Researching accounting standards, tax rules and regulatory requirements, with sources\n\n## Don't use Modesty for\n\n- Anything that needs a signed CPA opinion, legal attestation or other licensed conclusion. Modesty can prepare the work; the licensed person takes responsibility.\n- Final client deliverables without human review. Never.\n- One exact number with no tolerance for error, such as the final tax liability for a transaction, unless a person verifies it.\n- Handling client PII with minimal exposure. Keep sensitive data out of prompts when you can.\n- Quick lookups you could do faster yourself, like a client's address or phone number.\n- Privileged attorney-client communications.\n\n## The value spectrum\n\n:::diagram flow Where Modesty adds the most value\nbox: Low value | one fact in one file: an address, an EIN\nbox: Medium | a summary of one document\nbox: High value | synthesis across many documents and years\narrow: 1 -> 2\narrow: 2 -> 3\n:::\n\n**Low value:** \"What is the client's phone number?\" It takes 30 seconds in the file, and prompting may take longer.\n\n**High value:** \"Compare five years of audit programs and create a 2026 manual.\" \"Read 12 months of bank statements and create reconciliation workpapers for all 8 accounts.\" \"Find every year this client took a specific tax position and summarize the rationale and outcome.\" Hours or days of research become minutes, leaving you to review and refine.\n\n## Use your judgment\n\nWhen unsure, ask yourself:\n\n1. **Can I easily review the output?** If you'd have to read a 200-page analysis cover to cover anyway, the saving is small.\n2. **Does the task need many sources?** One fact in one file is a lookup. Fifteen documents across five years is Modesty's sweet spot.\n3. **Am I choosing on purpose?** Deadline pressure can justify the shortcut. Either way, choose deliberately.\n\n## Common questions\n\n**Can Modesty replace my job?** No. It is a force multiplier. Professional judgment, client relationships, ethical responsibility and licensed expertise stay with you, and every output is reviewed and signed off by the right person.\n\n**Is my client data safe?** The model runs on the firm's own machine and your PC reaches it over the private network; client data is never used for training. Conversations are still stored and audited, so keep PII out of prompts when you can.\n\n**What if Modesty makes a mistake I don't catch?** Responsibility rests with the person who signs the work. Apply the same standard of review you would to a junior colleague's work.\n\n**Can I use it for non-work things?** It is firm property for firm work. Use a personal tool for personal questions.\n\n**How do I get better at it?** Start with a task you already know the answer to and see how it does. Be specific, give context, and review critically.\n\nMark this lesson complete to finish the lessons. Your tests are assigned separately.\n",
+      "mentor_notes_md": "",
+      "est_minutes": 20,
+      "requires_signoff": false
+    }
+  ],
+  "tests": [
+    {
+      "title": "Quiz 1: Modesty and your desk",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 20,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 9 questions. Pass mark 70%. You get two attempts; the correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "Which statement about Onyx and Modesty is right?",
+          "options": [
+            "Onyx is the company; Modesty is its AI agent platform",
+            "Modesty is the company; Onyx is the app",
+            "Both are names for the AI model",
+            "Onyx is the old system Modesty replaced"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is Barbatos?",
+          "options": [
+            "Onyx's inference engine: the program that runs the AI model on the GPU",
+            "The desktop app on your PC",
+            "The shared memory bank",
+            "A plugin for Sage 50"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "Client data you work with in Modesty is used to train the model.",
+          "answer": false,
+          "explanation_md": "Both staff scopes are marked `no_rsi_export`: nothing in them is exported for training.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "You are about to work on a client engagement. Which scope do you choose?",
+          "options": [
+            "Accounting",
+            "General",
+            "Either; they are identical",
+            "Neither: client work is not allowed in Modesty"
+          ],
+          "answer": 0,
+          "explanation_md": "Accounting adds the client tools; General is for everything else.",
+          "points": 1
+        },
+        {
+          "type": "multi",
+          "prompt_md": "Which actions does Modesty ask you to confirm on a staff PC? Select all that apply.",
+          "options": [
+            "Writing or changing a file",
+            "Running a command or script",
+            "Using a plugin tool",
+            "Sending a message",
+            "Formatting a disk"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation_md": "Formatting a disk is one of the destructive commands that are always denied, not confirmed.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Modesty asks to run a command you don't understand. What do you do?",
+          "options": [
+            "Decline it and ask what it is for",
+            "Approve it: Modesty knows best",
+            "Turn on auto-approve so it stops asking",
+            "Close the app"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "Changing your own desk settings can turn on auto-approve.",
+          "answer": false,
+          "explanation_md": "The firm layer cannot be weakened from the desk layer.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Where do new memories Modesty saves for you go?",
+          "options": [
+            "Your desk's private bank",
+            "The shared firm-shared bank",
+            "A public cloud service",
+            "Nowhere; Modesty has no memory"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Can Modesty be reached through Discord or Telegram?",
+          "options": [
+            "Only if the firm turns that on; the model and client data stay local either way",
+            "Yes, that is the standard way to use it",
+            "No, never",
+            "Yes, and it moves client data to the cloud"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 2: Giving Modesty work",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 20,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 7 questions. Pass mark 70%. You get two attempts; the correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "order",
+          "prompt_md": "Put the 6-step task framework in order.",
+          "options": [
+            "Define the goal",
+            "Provide context",
+            "Specify the output format",
+            "Set constraints and guardrails",
+            "Review the output",
+            "Iterate and refine"
+          ],
+          "answer": null,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does the E in C-R-E-F-O stand for?",
+          "options": [
+            "Evidence source: where to find the information",
+            "Example",
+            "Email",
+            "Estimate"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which is the best request?",
+          "options": [
+            "\"From the 2025 year-end trial balance for Client B, create a comparative income statement, 2024 against 2025, with the 15 largest account movements and their variance.\"",
+            "\"I need a report on our client data.\"",
+            "\"Can you do this for me?\"",
+            "\"Tell me about Client B.\""
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which part of C-R-E-F-O is \"Flag anything you could not find instead of guessing\"?",
+          "options": [
+            "O: Objections and constraints",
+            "C: Context",
+            "R: Request",
+            "F: Format"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Modesty's draft has a wrong entity relationship. Which correction is best?",
+          "options": [
+            "\"Section 1.1 calls us a subsidiary of ParentCo; we are related entities with common ownership. Correct the description.\"",
+            "\"Try again.\"",
+            "\"That's wrong.\"",
+            "Fix it yourself and say nothing"
+          ],
+          "answer": 0,
+          "explanation_md": "Specific corrections say what is wrong and what right looks like.",
+          "points": 1
+        },
+        {
+          "type": "order",
+          "prompt_md": "Put the phases of progressive specificity in order.",
+          "options": [
+            "Scope: list the materials you will use",
+            "Execute: create the main work",
+            "Deliverable: draft the email and supporting files",
+            "Quality: cross-check everything and flag differences"
+          ],
+          "answer": null,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "If you are not sure how to phrase a task, it is fine to describe it in your own words and ask Modesty what it needs.",
+          "answer": true,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Final: working with Modesty",
+      "kind": "exam",
+      "pass_pct": 75,
+      "time_limit_min": 40,
+      "max_attempts": 1,
+      "feedback": "score",
+      "availability": "assigned_only",
+      "weight": 60,
+      "shuffle": false,
+      "published": true,
+      "description_md": "40 minutes, one attempt, 12 questions worth 90 points. Pass mark 75%. Written answers are graded by your mentor, so your final score appears once they finish.\n\nYour answers save automatically. When the timer reaches zero the test submits itself.",
+      "mentor_notes_md": "Questions 11 and 12 are written answers. Look for C-R-E-F-O coverage in 11 and for review, sources and sign-off in 12.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "Modesty states a client balance very confidently. What does that tell you about its accuracy?",
+          "options": [
+            "Nothing: tone is not evidence. Check it against the source.",
+            "It is almost certainly right",
+            "It came from the firm-shared bank, so it is right",
+            "It was verified by Barbatos"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "multi",
+          "prompt_md": "Which are the three never-ever rules? Select all that apply.",
+          "options": [
+            "Never send a Modesty document to a client, regulator or court without professional review and sign-off",
+            "Never treat a number, date or account reference as correct because Modesty stated it confidently",
+            "Never put PII or confidential information in a prompt you wouldn't want in a system log",
+            "Never use Modesty for drafting emails",
+            "Never use the Accounting scope"
+          ],
+          "answer": [
+            0,
+            1,
+            2
+          ],
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "A conversation has run 30 messages across three clients and Modesty starts mixing details up. What is the best move?",
+          "options": [
+            "Start a focused session per client and restate the key facts",
+            "Keep going and correct it each time",
+            "Turn the thinking level to maximum",
+            "Ask it to remember harder"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "A wiki page Modesty relies on describes last year's procedure. What do you do?",
+          "options": [
+            "Update the source page and tell Modesty to forget the old fact",
+            "Nothing; Modesty will notice",
+            "Delete your desk's memory bank",
+            "Switch to the General scope"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which task gets the most value from Modesty?",
+          "options": [
+            "Comparing five years of audit programs to build this year's manual",
+            "Looking up a client's phone number",
+            "Finding where one file is saved",
+            "Reading out an EIN"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which task should Modesty NOT do on its own?",
+          "options": [
+            "Issue a signed CPA opinion",
+            "Draft an engagement letter for review",
+            "Compare two trial balances",
+            "Build a checklist for an engagement"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "An update to the Modesty app is installed only after its SHA-256 fingerprint checks out, and it is rolled back if it fails its health check.",
+          "answer": true,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does the audit log being \"hash-chained\" give the firm?",
+          "options": [
+            "Each entry is linked to the one before, so a later change to the log shows",
+            "Faster searches of old conversations",
+            "Encryption of client files",
+            "Automatic backups to the cloud"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which plugin converts a scanned PDF into text Modesty can use?",
+          "options": [
+            "anydoc-mcp",
+            "zvec-grep",
+            "cua-history",
+            "openaccountants"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "short",
+          "prompt_md": "Which shared, read-only memory bank can every desk read? Type its name.",
+          "answer": {
+            "accepted": [
+              "firm-shared",
+              "firm shared"
+            ],
+            "case_sensitive": false,
+            "regex": false
+          },
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "Write a C-R-E-F-O request for this job: compare the 2024 and 2025 bank reconciliations for Client B, list unreconciled items over $500 in a table, and draft a short note for the manager. Label each part (C, R, E, F, O).",
+          "rubric_md": "Full marks: all five parts present and labelled. Context names the client and years; Request uses action verbs; Evidence names where the reconciliations are; Format specifies the table columns and the note; Objections include flagging anything missing and keeping PII out. Deduct 4 per missing part; 2 for vague evidence (\"the files\").",
+          "points": 20
+        },
+        {
+          "type": "long",
+          "prompt_md": "Modesty has drafted a client email with three figures from the trial balance. Describe, step by step, what you do before it is sent.",
+          "rubric_md": "Full marks: checks each figure against the source document; asks Modesty for its sources or checks them; checks relationships and tone for the audience; confirms compliance with firm standards; the responsible person reviews and signs off; only then sends. Deduct 10 if the answer sends without verifying the numbers; 5 if no sign-off step.",
+          "points": 20
+        }
+      ]
+    }
+  ]
+}

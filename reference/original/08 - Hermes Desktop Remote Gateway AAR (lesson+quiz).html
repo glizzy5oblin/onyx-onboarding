@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hermes Desktop Remote Gateway AAR</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --ink: #18202f;
+      --muted: #5f6b7a;
+      --line: #dbe2ea;
+      --blue: #2f6fed;
+      --blue-soft: #e8f0ff;
+      --green: #138a5b;
+      --green-soft: #e8f7ef;
+      --red: #bd3d2a;
+      --red-soft: #fff0ed;
+      --amber: #a86a00;
+      --amber-soft: #fff5df;
+      --violet: #6b4bd8;
+      --violet-soft: #f0edff;
+      --shadow: 0 18px 45px rgba(24, 32, 47, 0.1);
+      --radius: 8px;
+      --max: 1180px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(47, 111, 237, 0.08), rgba(47, 111, 237, 0) 360px),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    a { color: var(--blue); }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .shell {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header.hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.6fr);
+      gap: 24px;
+      align-items: end;
+      padding: 28px 0 22px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      color: var(--blue);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.78rem;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 840px;
+      font-size: clamp(2.1rem, 4.5vw, 4.4rem);
+      line-height: 0.97;
+      letter-spacing: 0;
+    }
+
+    .hero p {
+      margin: 18px 0 0;
+      max-width: 780px;
+      color: var(--muted);
+      font-size: 1.06rem;
+    }
+
+    .status-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .status-panel h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+    }
+
+    .signal-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .signal-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 7px;
+      flex: 0 0 auto;
+      background: var(--green);
+    }
+
+    .dot.warn { background: var(--amber); }
+    .dot.bad { background: var(--red); }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      margin: 0 -20px 24px;
+      padding: 10px 20px;
+      background: rgba(247, 248, 251, 0.92);
+      border-top: 1px solid rgba(219, 226, 234, 0.7);
+      border-bottom: 1px solid rgba(219, 226, 234, 0.7);
+      backdrop-filter: blur(10px);
+    }
+
+    nav .tabs {
+      max-width: var(--max);
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    nav a {
+      display: inline-flex;
+      min-height: 36px;
+      align-items: center;
+      white-space: nowrap;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 14px;
+      background: var(--panel);
+      font-size: 0.92rem;
+    }
+
+    nav a:hover,
+    nav a:focus {
+      color: var(--blue);
+      border-color: var(--blue);
+      outline: none;
+    }
+
+    section {
+      margin: 26px 0;
+      scroll-margin-top: 80px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.8vw, 2rem);
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      max-width: 640px;
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 6px 22px rgba(24, 32, 47, 0.05);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .badge.good {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .badge.warn {
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .badge.bad {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .ports {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .port-card {
+      position: relative;
+      min-height: 205px;
+      padding: 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .port-card:hover,
+    .port-card:focus {
+      transform: translateY(-2px);
+      border-color: var(--blue);
+      box-shadow: var(--shadow);
+      outline: none;
+    }
+
+    .port-number {
+      font-size: 2.1rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .port-card[data-state="correct"] {
+      border-color: rgba(19, 138, 91, 0.5);
+      background: linear-gradient(180deg, var(--green-soft), var(--panel) 65%);
+    }
+
+    .port-card[data-state="wrong"] {
+      border-color: rgba(189, 61, 42, 0.28);
+    }
+
+    .port-detail {
+      margin-top: 12px;
+      color: var(--muted);
+      min-height: 72px;
+    }
+
+    .port-reveal {
+      margin-top: 12px;
+      display: none;
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .port-card.revealed .port-reveal {
+      display: block;
+    }
+
+    .flow-wrap {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 48px 1fr 48px 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .node {
+      min-height: 120px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: #fbfcfe;
+    }
+
+    .node h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .node p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .arrow {
+      display: grid;
+      place-items: center;
+      color: var(--blue);
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 999px;
+      padding: 8px 13px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .pill[aria-pressed="true"] {
+      color: #fff;
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+      position: relative;
+    }
+
+    .event {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .event-num {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--blue);
+      border-radius: 50%;
+      font-weight: 800;
+    }
+
+    .event-body {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .event-body h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+    }
+
+    .event-body p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .lab {
+      display: grid;
+      gap: 14px;
+    }
+
+    .scenario {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .answers {
+      display: grid;
+      gap: 8px;
+    }
+
+    .answer {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: #fbfcfe;
+      cursor: pointer;
+    }
+
+    .answer:hover,
+    .answer:focus {
+      border-color: var(--blue);
+      outline: none;
+    }
+
+    .answer.correct {
+      background: var(--green-soft);
+      border-color: rgba(19, 138, 91, 0.55);
+    }
+
+    .answer.incorrect {
+      background: var(--red-soft);
+      border-color: rgba(189, 61, 42, 0.45);
+    }
+
+    .feedback {
+      min-height: 28px;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .command-box {
+      display: grid;
+      gap: 10px;
+    }
+
+    code,
+    pre {
+      font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      background: #121826;
+      color: #e8edf7;
+      padding: 14px;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-size: 0.92rem;
+    }
+
+    .copy-btn {
+      justify-self: start;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--blue);
+      border-radius: 6px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .checklist {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .checklist label {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .meter {
+      height: 12px;
+      border-radius: 999px;
+      background: #e7ecf3;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+
+    .meter span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width 180ms ease;
+    }
+
+    .matrix {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--panel);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+
+    .matrix caption {
+      text-align: left;
+      padding: 0 0 10px;
+      color: var(--muted);
+    }
+
+    .matrix th,
+    .matrix td {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .matrix th {
+      background: #eef3f9;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #344054;
+    }
+
+    .matrix tr:last-child td {
+      border-bottom: 0;
+    }
+
+    details {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .mini-graph {
+      display: grid;
+      gap: 14px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr) 86px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .bar-track {
+      height: 18px;
+      background: #e7ecf3;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      width: var(--w);
+      border-radius: inherit;
+      background: var(--blue);
+    }
+
+    .bar.warn { background: var(--amber); }
+    .bar.good { background: var(--green); }
+    .bar.bad { background: var(--red); }
+
+    .callout {
+      border-left: 4px solid var(--blue);
+      padding: 14px 16px;
+      background: var(--blue-soft);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      color: #24324a;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 860px) {
+      header.hero,
+      .grid.two,
+      .grid.three,
+      .ports {
+        grid-template-columns: 1fr;
+      }
+
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .arrow {
+        transform: rotate(90deg);
+        min-height: 26px;
+      }
+
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Hermes AAR Learning Lab</div>
+        <h1>How Nicho Got Into Hermes Desktop</h1>
+        <p>
+          A plain-English, interactive walkthrough of the remote gateway incident:
+          the ports, the false leads, the WebSocket twist, and the recovery recipe
+          that finally worked.
+        </p>
+      </div>
+      <aside class="status-panel" aria-label="Final incident status">
+        <h2>Final Known-Good Shape</h2>
+        <ul class="signal-list">
+          <li><span class="dot"></span><span><strong>Dashboard:</strong> listening on <code>100.111.117.39:9119</code></span></li>
+          <li><span class="dot"></span><span><strong>Mode:</strong> Remote Gateway in Desktop</span></li>
+          <li><span class="dot"></span><span><strong>WebSocket:</strong> enabled with <code>--tui</code></span></li>
+          <li><span class="dot warn"></span><span><strong>Security:</strong> Tailscale-bound, but still started with <code>--insecure</code></span></li>
+        </ul>
+      </aside>
+    </header>
+
+    <nav aria-label="Sections">
+      <div class="tabs">
+        <a href="#map">Map</a>
+        <a href="#ports">Ports</a>
+        <a href="#timeline">Timeline</a>
+        <a href="#why">Why It Failed</a>
+        <a href="#lab">Exercises</a>
+        <a href="#runbook">Runbook</a>
+        <a href="#security">Security</a>
+      </div>
+    </nav>
+
+    <main>
+      <section id="map">
+        <div class="section-head">
+          <div>
+            <h2>The Mental Model</h2>
+            <p>Hermes Desktop remote mode is not talking to the messaging gateway. It talks to the dashboard backend, then upgrades into a WebSocket.</p>
+          </div>
+          <span class="badge good">Core lesson</span>
+        </div>
+
+        <div class="flow-wrap">
+          <div class="toggle-row" role="group" aria-label="Flow mode">
+            <button class="pill" data-flow="test" aria-pressed="true">Test Remote</button>
+            <button class="pill" data-flow="reconnect" aria-pressed="false">Save and Reconnect</button>
+          </div>
+          <div class="flow" aria-live="polite">
+            <article class="node">
+              <h3>Nicho's Desktop</h3>
+              <p id="flow-a">Sends a normal HTTP request to confirm the dashboard URL and token work.</p>
+            </article>
+            <div class="arrow" aria-hidden="true">→</div>
+            <article class="node">
+              <h3>5090 Dashboard</h3>
+              <p id="flow-b">Responds over REST. This proves the page and token are alive, but not the live gateway path.</p>
+            </article>
+            <div class="arrow" aria-hidden="true">→</div>
+            <article class="node">
+              <h3>Result</h3>
+              <p id="flow-c">"Connected to Hermes 0.15.1" can appear even if WebSocket reconnect will fail later.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="ports">
+        <div class="section-head">
+          <div>
+            <h2>Click the Ports</h2>
+            <p>Three ports were plausible. Only one was the Desktop Remote Gateway target.</p>
+          </div>
+          <span class="badge">Interactive</span>
+        </div>
+
+        <div class="ports">
+          <article class="port-card" tabindex="0" data-state="wrong">
+            <div class="port-number">8642</div>
+            <h3>Hermes API server</h3>
+            <p class="port-detail">Useful locally, but it was bound to <code>127.0.0.1</code>, which means "this machine only."</p>
+            <div class="port-reveal">Not the Desktop remote target.</div>
+          </article>
+
+          <article class="port-card" tabindex="0" data-state="wrong">
+            <div class="port-number">8644</div>
+            <h3>Webhook listener</h3>
+            <p class="port-detail">Alive and externally reachable, but meant for webhook routes, not Desktop's live UI connection.</p>
+            <div class="port-reveal">Healthy, but irrelevant to Remote Gateway.</div>
+          </article>
+
+          <article class="port-card" tabindex="0" data-state="correct">
+            <div class="port-number">9119</div>
+            <h3>Dashboard backend</h3>
+            <p class="port-detail">The actual service Desktop Remote Gateway expects: REST for testing, WebSocket for live reconnect.</p>
+            <div class="port-reveal">Correct. This needed <code>--tui</code> too.</div>
+          </article>
+        </div>
+      </section>
+
+      <section id="timeline">
+        <div class="section-head">
+          <div>
+            <h2>Incident Timeline</h2>
+            <p>The path from "Tailscale maybe?" to the real issue: dashboard mode and WebSocket support.</p>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <article class="event">
+            <div class="event-num">1</div>
+            <div class="event-body">
+              <h3>Ping worked</h3>
+              <p>The 5090 was reachable at <code>100.111.117.39</code>. That ruled out basic Tailscale failure.</p>
+            </div>
+          </article>
+          <article class="event">
+            <div class="event-num">2</div>
+            <div class="event-body">
+              <h3>Port 9119 was closed</h3>
+              <p>The dashboard backend was not running, even though other Hermes services were alive.</p>
+            </div>
+          </article>
+          <article class="event">
+            <div class="event-num">3</div>
+            <div class="event-body">
+              <h3>Dashboard started</h3>
+              <p>Browser loading began to work. That proved HTTP reachability, but not the full Desktop path.</p>
+            </div>
+          </article>
+          <article class="event">
+            <div class="event-num">4</div>
+            <div class="event-body">
+              <h3>Test Remote passed, reconnect failed</h3>
+              <p>This split told us REST was working but the persistent WebSocket path was broken.</p>
+            </div>
+          </article>
+          <article class="event">
+            <div class="event-num">5</div>
+            <div class="event-body">
+              <h3>WebSocket returned 403</h3>
+              <p>The dashboard was reachable, but <code>/api/ws</code> was forbidden because embedded TUI support was off.</p>
+            </div>
+          </article>
+          <article class="event">
+            <div class="event-num">6</div>
+            <div class="event-body">
+              <h3>Restarted with --tui</h3>
+              <p><code>/api/ws</code> returned <code>101 Switching Protocols</code>. Nicho got in with the current token.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="why">
+        <div class="section-head">
+          <div>
+            <h2>Why It Was Confusing</h2>
+            <p>The system gave us several "half-good" signals. Each one was true, but incomplete.</p>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <span class="badge warn">Half-good signal</span>
+            <h3>Browser page loaded</h3>
+            <p>That only proved HTTP was alive. Desktop also needed a WebSocket connection to stay live.</p>
+          </article>
+          <article class="card">
+            <span class="badge warn">Half-good signal</span>
+            <h3>Test Remote passed</h3>
+            <p>The test path checked reachability and auth. It did not prove the full reconnect path was good.</p>
+          </article>
+          <article class="card">
+            <span class="badge warn">Half-good signal</span>
+            <h3>Hermes gateway was running</h3>
+            <p>True, but Desktop wanted the dashboard backend's WebSocket gateway, not the messaging gateway process.</p>
+          </article>
+          <article class="card">
+            <span class="badge warn">Half-good signal</span>
+            <h3>A token worked once</h3>
+            <p>Every dashboard restart can create a new token. A correct token can become stale minutes later.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="graphs">
+        <div class="section-head">
+          <div>
+            <h2>Signal Strength</h2>
+            <p>Not every passing check proves the same amount. This chart shows what each signal actually tells you.</p>
+          </div>
+        </div>
+
+        <div class="card mini-graph" aria-label="Diagnostic signal strength chart">
+          <div class="bar-row">
+            <strong>Ping works</strong>
+            <div class="bar-track"><span class="bar warn" style="--w: 35%"></span></div>
+            <span>Network only</span>
+          </div>
+          <div class="bar-row">
+            <strong>Page loads</strong>
+            <div class="bar-track"><span class="bar warn" style="--w: 55%"></span></div>
+            <span>HTTP good</span>
+          </div>
+          <div class="bar-row">
+            <strong>Test Remote</strong>
+            <div class="bar-track"><span class="bar" style="--w: 70%"></span></div>
+            <span>REST + auth</span>
+          </div>
+          <div class="bar-row">
+            <strong>WS 101</strong>
+            <div class="bar-track"><span class="bar good" style="--w: 95%"></span></div>
+            <span>Live path</span>
+          </div>
+          <div class="bar-row">
+            <strong>Reconnect</strong>
+            <div class="bar-track"><span class="bar good" style="--w: 100%"></span></div>
+            <span>End-to-end</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="lab">
+        <div class="section-head">
+          <div>
+            <h2>Practice Lab</h2>
+            <p>Pick the next best move. These are the exact traps we hit, turned into reps.</p>
+          </div>
+          <span class="badge">Exercises</span>
+        </div>
+
+        <div class="lab">
+          <article class="scenario" data-quiz>
+            <h3>Scenario 1: Ping works, Desktop fails</h3>
+            <p>Nicho can ping <code>100.111.117.39</code>, but Desktop says the backend did not become ready. What do you check next?</p>
+            <div class="answers">
+              <button class="answer" data-correct="false">Assume the token is wrong and regenerate it immediately.</button>
+              <button class="answer" data-correct="true">Check whether the exact needed port, <code>9119</code>, is listening.</button>
+              <button class="answer" data-correct="false">Switch Desktop to Local Gateway and use <code>8642</code>.</button>
+            </div>
+            <div class="feedback" aria-live="polite"></div>
+          </article>
+
+          <article class="scenario" data-quiz>
+            <h3>Scenario 2: Browser loads, Save and reconnect fails</h3>
+            <p>The dashboard page loads and Test Remote passes, but Save and reconnect still fails. What does that suggest?</p>
+            <div class="answers">
+              <button class="answer" data-correct="false">Tailscale is definitely down.</button>
+              <button class="answer" data-correct="false">The webhook on <code>8644</code> must be broken.</button>
+              <button class="answer" data-correct="true">REST works, but the WebSocket path may be disabled or rejected.</button>
+            </div>
+            <div class="feedback" aria-live="polite"></div>
+          </article>
+
+          <article class="scenario" data-quiz>
+            <h3>Scenario 3: WebSocket returns 403</h3>
+            <p>A raw WebSocket handshake to <code>/api/ws</code> returns <code>403 Forbidden</code>. Which command flag was missing in this incident?</p>
+            <div class="answers">
+              <button class="answer" data-correct="false"><code>--no-open</code></button>
+              <button class="answer" data-correct="true"><code>--tui</code></button>
+              <button class="answer" data-correct="false"><code>--port 8644</code></button>
+            </div>
+            <div class="feedback" aria-live="polite"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="runbook">
+        <div class="section-head">
+          <div>
+            <h2>Recovery Runbook</h2>
+            <p>Use this checklist next time. It is deliberately boring because boring is what we want during live debugging.</p>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Checklist</h3>
+            <ul class="checklist" id="runbookChecks">
+              <li><label><input type="checkbox"> Ping the 5090 Tailscale IP.</label></li>
+              <li><label><input type="checkbox"> Confirm <code>100.111.117.39:9119</code> is listening.</label></li>
+              <li><label><input type="checkbox"> Confirm dashboard HTML returns HTTP 200.</label></li>
+              <li><label><input type="checkbox"> Confirm embedded chat is <code>true</code>.</label></li>
+              <li><label><input type="checkbox"> Confirm WebSocket returns HTTP 101.</label></li>
+              <li><label><input type="checkbox"> Use Remote Gateway, current token, then Save and reconnect.</label></li>
+            </ul>
+            <div class="meter" aria-label="Checklist completion"><span id="meterBar"></span></div>
+          </article>
+
+          <article class="card command-box">
+            <h3>Known-Good Start Command</h3>
+            <pre id="startCommand">hermes dashboard --host 100.111.117.39 --port 9119 --no-open --insecure --skip-build --tui</pre>
+            <button class="copy-btn" data-copy="startCommand">Copy command</button>
+            <p><strong>Why this command:</strong> bind to Tailscale only, serve dashboard on Desktop's expected port, and enable the WebSocket gateway with <code>--tui</code>.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="matrix">
+        <div class="section-head">
+          <div>
+            <h2>Symptom Decoder</h2>
+            <p>When someone reports a short error, map it to the layer it actually tests.</p>
+          </div>
+        </div>
+
+        <table class="matrix">
+          <caption>Symptoms and likely meaning during Hermes Desktop remote setup</caption>
+          <thead>
+            <tr>
+              <th>Symptom</th>
+              <th>Usually Means</th>
+              <th>Best Next Check</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ping fails</td>
+              <td>Tailscale/network path is broken.</td>
+              <td>Check Tailscale status and whether the 5090 is online.</td>
+            </tr>
+            <tr>
+              <td>Connection refused on 9119</td>
+              <td>No dashboard process is listening on that port.</td>
+              <td>Start dashboard or inspect the process using that port.</td>
+            </tr>
+            <tr>
+              <td>Browser loads, Desktop fails</td>
+              <td>HTTP works, but token or WebSocket path may be bad.</td>
+              <td>Check current token and <code>/api/ws</code>.</td>
+            </tr>
+            <tr>
+              <td>Test Remote passes, reconnect fails</td>
+              <td>REST path works; WebSocket path probably fails.</td>
+              <td>Confirm embedded chat is true and WS returns 101.</td>
+            </tr>
+            <tr>
+              <td>Token worked, then stopped</td>
+              <td>Dashboard was restarted and generated a new token.</td>
+              <td>Read the current token from the running dashboard response.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="security">
+        <div class="section-head">
+          <div>
+            <h2>Security Notes</h2>
+            <p>The working setup was intentionally narrower than exposing the dashboard to every interface.</p>
+          </div>
+          <span class="badge warn">Handle carefully</span>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3><code>100.111.117.39</code> vs <code>0.0.0.0</code></h3>
+            <p><code>100.111.117.39</code> binds the dashboard to the Tailscale address. <code>0.0.0.0</code> means every network interface, which can expose more than intended.</p>
+          </article>
+          <article class="card">
+            <h3>Tokens are passwords</h3>
+            <p>The session token grants dashboard access for that running process. Do not put it in permanent notes, screenshots, or shared docs.</p>
+          </article>
+        </div>
+
+        <div class="callout" style="margin-top: 16px;">
+          Shut the dashboard down when the remote session is done, or restart it deliberately with the known-good command when needed again.
+        </div>
+      </section>
+
+      <section id="details">
+        <div class="section-head">
+          <div>
+            <h2>Deep Cuts</h2>
+            <p>Expandable notes for the parts that caused the most confusion.</p>
+          </div>
+        </div>
+
+        <div class="grid">
+          <details>
+            <summary>Why did Test Remote say Hermes 0.15.1?</summary>
+            <p>That meant Desktop successfully reached a REST endpoint and authenticated. It did not guarantee the WebSocket route could upgrade and stay open.</p>
+          </details>
+          <details>
+            <summary>Why did <code>--tui</code> matter?</summary>
+            <p>The dashboard only enabled the embedded chat/WebSocket gateway when started with TUI support. Without it, <code>/api/ws</code> returned <code>403 Forbidden</code>.</p>
+          </details>
+          <details>
+            <summary>Why did tokens keep changing?</summary>
+            <p>The dashboard creates a session token per running process. Restarting the dashboard can generate a new token, so old Desktop settings become stale.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Generated from the 2026-06-03 Hermes Desktop Remote Gateway incident. Companion source note:
+      <a href="AAR_HERMES_DESKTOP_REMOTE_GATEWAY_2026-06-03.md">AAR_HERMES_DESKTOP_REMOTE_GATEWAY_2026-06-03.md</a>.
+      No live session token is embedded in this artifact.
+    </footer>
+  </div>
+
+  <script>
+    const flowText = {
+      test: [
+        'Sends a normal HTTP request to confirm the dashboard URL and token work.',
+        'Responds over REST. This proves the page and token are alive, but not the live gateway path.',
+        '"Connected to Hermes 0.15.1" can appear even if WebSocket reconnect will fail later.'
+      ],
+      reconnect: [
+        'Loads the saved Remote Gateway config, then opens a long-lived WebSocket to /api/ws.',
+        'Must have embedded chat enabled. In this incident, missing --tui made /api/ws return 403.',
+        'Success requires HTTP 101 Switching Protocols, then the live gateway stays open.'
+      ]
+    };
+
+    document.querySelectorAll('[data-flow]').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('[data-flow]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        button.setAttribute('aria-pressed', 'true');
+        const selected = flowText[button.dataset.flow];
+        document.getElementById('flow-a').textContent = selected[0];
+        document.getElementById('flow-b').textContent = selected[1];
+        document.getElementById('flow-c').textContent = selected[2];
+      });
+    });
+
+    document.querySelectorAll('.port-card').forEach((card) => {
+      const reveal = () => card.classList.toggle('revealed');
+      card.addEventListener('click', reveal);
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          reveal();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-quiz]').forEach((quiz) => {
+      const feedback = quiz.querySelector('.feedback');
+      quiz.querySelectorAll('.answer').forEach((answer) => {
+        answer.addEventListener('click', () => {
+          quiz.querySelectorAll('.answer').forEach((a) => a.classList.remove('correct', 'incorrect'));
+          const isCorrect = answer.dataset.correct === 'true';
+          answer.classList.add(isCorrect ? 'correct' : 'incorrect');
+          feedback.textContent = isCorrect
+            ? 'Correct. That check isolates the layer that actually matters.'
+            : 'Not quite. That move can burn time because it skips the layer split.';
+        });
+      });
+    });
+
+    const checks = document.querySelectorAll('#runbookChecks input');
+    const meterBar = document.getElementById('meterBar');
+    function updateMeter() {
+      const done = Array.from(checks).filter((box) => box.checked).length;
+      meterBar.style.width = `${Math.round((done / checks.length) * 100)}%`;
+    }
+    checks.forEach((box) => box.addEventListener('change', updateMeter));
+    updateMeter();
+
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const target = document.getElementById(button.dataset.copy);
+        const text = target ? target.textContent.trim() : '';
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = 'Copied';
+          window.setTimeout(() => { button.textContent = 'Copy command'; }, 1200);
+        } catch {
+          button.textContent = 'Copy failed';
+          window.setTimeout(() => { button.textContent = 'Copy command'; }, 1200);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Codex — An Encyclopedia of Interactive Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#08080d;--panel:#10101a;--panel-2:#13131f;--line:#23233a;--line-soft:#181826;
+    --txt:#e9e8f2;--txt-dim:#9b9ab8;--txt-faint:#5f5e7e;
+    --gold:#e8b24a;--teal:#2ee6c0;--violet:#8a7bff;
+    --serif:'Spectral',Georgia,serif;--display:'Fraunces',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+  body{background:var(--ink);color:var(--txt);font-family:var(--serif);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(circle at 26% 8%,rgba(232,178,74,.08),transparent 42%),radial-gradient(circle at 80% 4%,rgba(46,230,192,.06),transparent 40%),radial-gradient(circle at 50% 95%,rgba(138,123,255,.06),transparent 46%)}
+  #bg{position:fixed;inset:0;z-index:0;opacity:.5;pointer-events:none}
+  .wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:0 24px}
+  a{color:inherit}
+
+  /* ---- hero ---- */
+  header{padding:78px 0 22px;text-align:center}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--txt-faint)}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(40px,8.5vw,76px);line-height:1;letter-spacing:-.025em;margin:18px 0 14px}
+  h1 em{font-style:italic;background:linear-gradient(100deg,var(--gold),var(--teal) 60%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:clamp(18px,2.5vw,22px);color:var(--txt-dim);max-width:660px;margin:0 auto;font-style:italic}
+  .intro{max-width:760px;margin:24px auto 0;color:var(--txt-dim);font-size:16px;text-align:left}
+  .intro b{color:var(--txt)}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:30px 0 4px}
+  .stat{border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,var(--panel),var(--ink));padding:13px 18px;min-width:104px;cursor:default;transition:.2s}
+  .stat.clickable{cursor:pointer}.stat.clickable:hover{border-color:#34344f;transform:translateY(-2px)}
+  .stat.sel{border-color:var(--violet);box-shadow:inset 0 0 0 1px rgba(138,123,255,.35)}
+  .stat .n{font-family:var(--display);font-size:28px;font-weight:600;line-height:1}
+  .stat .l{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--txt-faint);margin-top:6px}
+
+  /* ---- controls ---- */
+  .controls{position:sticky;top:0;z-index:30;background:rgba(8,8,13,.86);backdrop-filter:blur(16px);border-bottom:1px solid var(--line-soft);padding:13px 0;margin:34px -24px 0}
+  .controls-inner{max-width:1040px;margin:0 auto;padding:0 24px;display:flex;flex-direction:column;gap:11px}
+  .row1{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .searchbox{position:relative;flex:1;min-width:200px}
+  .searchbox .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--txt-faint);font-family:var(--mono);font-size:13px;pointer-events:none}
+  #search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:11px 14px 11px 34px;color:var(--txt);font-family:var(--mono);font-size:13px}
+  #search::placeholder{color:var(--txt-faint)}
+  #search:focus{outline:none;border-color:var(--violet)}
+  .kbd{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:10px;color:var(--txt-faint);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:3px;font-family:var(--mono);font-size:11.5px}
+  .seg button{background:none;border:none;color:var(--txt-dim);padding:7px 12px;border-radius:8px;cursor:pointer;letter-spacing:.03em;transition:.2s;white-space:nowrap}
+  .seg button.active{background:#1c1c2e;color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+  .seg.icons button{padding:7px 10px}
+  select.sortsel{background:var(--panel);border:1px solid var(--line);border-radius:11px;color:var(--txt-dim);font-family:var(--mono);font-size:11.5px;padding:8px 10px;cursor:pointer}
+  select.sortsel:focus{outline:none;border-color:var(--violet)}
+
+  .tagrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .tagrow .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt-faint);margin-right:2px}
+  .tag{font-family:var(--mono);font-size:11px;border:1px solid var(--line);background:var(--panel);color:var(--txt-dim);padding:4px 9px;border-radius:999px;cursor:pointer;transition:.16s;display:inline-flex;gap:5px;align-items:center}
+  .tag:hover{border-color:var(--violet);color:var(--txt)}
+  .tag.on{background:rgba(138,123,255,.14);border-color:var(--violet);color:#cfc7ff}
+  .tag .cnt{color:var(--txt-faint);font-size:9.5px}
+  .tag.on .cnt{color:#a99eff}
+  .tag.hideable{display:none}.tagrow.expanded .tag.hideable{display:inline-flex}
+  .moretags{font-family:var(--mono);font-size:10.5px;color:var(--violet);background:none;border:none;cursor:pointer;text-decoration:underline}
+
+  /* ---- status bar ---- */
+  .statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:30px;padding-bottom:4px}
+  .statusbar .count{font-family:var(--mono);font-size:12px;color:var(--txt-dim)}
+  .statusbar .count b{color:var(--txt)}
+  .fchips{display:flex;gap:6px;flex-wrap:wrap}
+  .fchip{font-family:var(--mono);font-size:11px;background:rgba(138,123,255,.12);border:1px solid rgba(138,123,255,.3);color:#cfc7ff;padding:4px 8px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+  .fchip:hover{background:rgba(138,123,255,.2)}
+  .fchip .x{color:#a99eff;font-weight:600}
+  .clearall{font-family:var(--mono);font-size:11px;color:var(--txt-faint);background:none;border:none;cursor:pointer;text-decoration:underline}
+
+  /* ---- section nav ---- */
+  .jump{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0 0}
+  .jump a{font-family:var(--mono);font-size:11px;color:var(--txt-dim);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;text-decoration:none;transition:.18s}
+  .jump a:hover{border-color:var(--violet);color:var(--txt)}
+  .jump a .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+  section{padding:34px 0 6px;scroll-margin-top:150px}
+  .coll-head{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-bottom:5px}
+  .coll-no{font-family:var(--mono);font-size:12px;color:var(--txt-faint);letter-spacing:.1em}
+  h2{font-family:var(--display);font-weight:600;font-size:clamp(24px,3.8vw,32px);letter-spacing:-.015em}
+  .coll-head.gold h2{color:var(--gold)}.coll-head.teal h2{color:var(--teal)}.coll-head.violet h2{color:var(--violet)}.coll-head.mix h2{color:var(--txt)}
+  .coll-desc{color:var(--txt-dim);font-size:15.5px;margin:7px 0 18px;max-width:780px}
+  .movement{display:flex;align-items:center;gap:9px;margin:22px 0 11px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--txt-dim)}
+  .movement .d{width:8px;height:8px;border-radius:50%;flex:none}
+  .movement .ln{flex:1;height:1px;background:var(--line-soft)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .card{border:1px solid var(--line);border-radius:15px;background:linear-gradient(180deg,var(--panel),var(--ink));padding:17px 17px 15px;position:relative;overflow:hidden;transition:.22s;display:flex;flex-direction:column}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--edge,var(--line));opacity:.55;transition:.22s}
+  .card:hover{border-color:#30304e;transform:translateY(-2px)}.card:hover::before{opacity:1}
+  .card.span{grid-column:1 / -1}
+  .ctop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:7px}
+  .titwrap{display:flex;flex-direction:column;gap:5px}
+  .card h3{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.12;letter-spacing:-.01em}
+  .labelrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .clabel{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt-faint);display:inline-flex;align-items:center;gap:5px}
+  .clabel .d{width:6px;height:6px;border-radius:50%}
+  .type{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;padding:4px 8px;border-radius:6px;white-space:nowrap;flex:none;color:var(--txt-dim);border:1px solid var(--line);background:var(--ink)}
+  .syn{color:var(--txt-dim);font-size:14px;line-height:1.5;margin-bottom:9px}
+  .mech{font-family:var(--mono);font-size:11px;color:var(--txt-faint);line-height:1.5;border-top:1px dashed var(--line-soft);padding-top:9px;margin-top:auto}
+  .mech b{color:var(--txt-dim);font-weight:500}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+  .ct{font-family:var(--mono);font-size:9.5px;color:var(--txt-faint);background:rgba(138,123,255,.07);border:1px solid rgba(138,123,255,.16);padding:2px 7px;border-radius:999px;cursor:pointer}
+  .ct:hover{color:#cfc7ff;border-color:rgba(138,123,255,.4)}
+  .foot{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+  a.open{font-family:var(--mono);font-size:11.5px;color:var(--ink);background:var(--edge,var(--violet));padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:600;transition:.2s}
+  a.open:hover{filter:brightness(1.12)}
+  .arch{font-family:var(--mono);font-size:10px;color:var(--txt-faint);border:1px solid var(--line);border-radius:7px;padding:5px 9px}
+  .copyf{font-family:var(--mono);font-size:10px;color:var(--txt-faint);background:none;border:1px solid var(--line);border-radius:7px;padding:5px 8px;cursor:pointer;transition:.18s;display:inline-flex;gap:6px;align-items:center}
+  .copyf:hover{border-color:var(--violet);color:var(--txt-dim)}
+  .copyf.done{color:var(--teal);border-color:rgba(46,230,192,.4)}
+
+  /* list density */
+  .grid.list{grid-template-columns:1fr;gap:7px}
+  .grid.list .card{display:grid;grid-template-columns:1fr auto minmax(118px,auto);align-items:center;gap:14px;padding:11px 16px}
+  .grid.list .card.span{grid-column:auto}
+  .grid.list .ctop{display:contents}
+  .grid.list .titwrap{flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}
+  .grid.list h3{font-size:16px}
+  .grid.list .card>.syn,.grid.list .card>.mech,.grid.list .card>.tags{display:none}
+  .grid.list .foot{margin-top:0;justify-content:flex-end}
+  .grid.list .copyf{display:none}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--txt-faint);font-family:var(--mono);font-size:13px}
+  .empty b{color:var(--txt-dim)}
+
+  /* atlas */
+  .atlas{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:4px}
+  .thread{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel),var(--ink));padding:17px;cursor:pointer;transition:.2s}
+  .thread:hover{border-color:var(--violet);transform:translateY(-2px)}
+  .thread h4{font-family:var(--display);font-size:18px;font-weight:600;margin-bottom:6px;color:var(--violet)}
+  .thread p{font-size:13.5px;color:var(--txt-dim);line-height:1.5;margin-bottom:10px}
+  .thread .go{font-family:var(--mono);font-size:10.5px;color:var(--txt-dim);border:1px solid var(--line);border-radius:999px;padding:4px 10px;display:inline-block}
+
+  /* lineage */
+  .lineage{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:4px}
+  .lin{border:1px solid var(--line);border-radius:14px;padding:19px;background:linear-gradient(180deg,var(--panel),var(--ink))}
+  .lin.gold{border-color:rgba(232,178,74,.28)}.lin.teal{border-color:rgba(46,230,192,.26)}
+  .lin h4{font-family:var(--display);font-size:19px;font-weight:600;margin-bottom:4px}
+  .lin.gold h4{color:var(--gold)}.lin.teal h4{color:var(--teal)}
+  .lin .pal{display:flex;gap:6px;margin:10px 0}.lin .sw{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.1)}
+  .lin p{font-size:14px;color:var(--txt-dim);line-height:1.55}
+  .lin .meta{font-family:var(--mono);font-size:11px;color:var(--txt-faint);margin-top:10px;line-height:1.6}
+
+  blockquote{border-left:2px solid var(--gold);padding:6px 0 6px 20px;margin:8px 0 22px;font-style:italic;color:#d6d4ea;font-size:18px}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--txt-faint);margin-bottom:12px}
+  footer{padding:46px 0 90px;text-align:center;font-family:var(--mono);font-size:11.5px;color:var(--txt-faint);letter-spacing:.05em;line-height:1.9}
+  footer a{color:var(--txt-dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-family:var(--mono);font-size:12px;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:720px){
+    body{font-size:17px}.grid,.atlas,.lineage{grid-template-columns:1fr}.card.span{grid-column:auto}
+    .stats{gap:7px}.stat{min-width:0;flex:1 1 28%}
+    .grid.list .card{grid-template-columns:1fr auto}.grid.list .foot{grid-column:1 / -1;justify-content:flex-start;margin-top:6px}
+    .row1 .seg,.row1 .sortsel{flex:1}
+  }
+  .reveal{opacity:0;transform:translateY(16px);transition:.6s cubic-bezier(.2,.7,.2,1)}.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div id="onyx-tailor-banner" style="max-width:1100px;margin:14px auto;padding:10px 14px;border:1px solid #c9a227;border-radius:8px;background:rgba(201,162,39,.12);font:13px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;position:relative;z-index:5"><b>Tailored for Onyx, 2026-12-11.</b> The catalog entries for the stack tools now name the current stack: <b>Modesty</b> (the agent harness, which replaced Hermes and Muse for staff) and <b>Barbatos</b> (the inference engine). Entries for the Hermes-era briefs are marked historical. Works that live outside this folder are unchanged.</div>
+
+<canvas id="bg"></canvas>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">A catalogue raisonné of interactive works</div>
+    <h1>The <em>Codex</em></h1>
+    <p class="sub">Every interactive page built so far — the impossible-ideas essays, the emergence courses, the instrument-panel tools — gathered, cross-indexed, and made browsable.</p>
+    <p class="intro">Two instincts run through this body of work. One builds <b>conceptual machines</b> — essays and courses that take a strange idea, give it a ladder to climb and an engine to run, then ground it. The other builds <b>operational machines</b> — generators, explainers, and visualizers that turn a real system into something you can drive. Search, filter by concept, or jump to a collection. Click the counters to filter by kind.</p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="controls">
+    <div class="controls-inner">
+      <div class="row1">
+        <div class="searchbox">
+          <span class="ico">⌕</span>
+          <input id="search" type="text" placeholder="search titles, concepts, mechanisms…" autocomplete="off">
+          <span class="kbd">/</span>
+        </div>
+        <div class="seg" id="typef">
+          <button data-t="all" class="active">All</button>
+          <button data-t="essay">Essays</button>
+          <button data-t="course">Courses</button>
+          <button data-t="tool">Tools</button>
+          <button data-t="visualizer">Viz</button>
+        </div>
+        <select class="sortsel" id="sortsel" title="sort">
+          <option value="collection">Sort: by collection</option>
+          <option value="az">Sort: A → Z</option>
+          <option value="type">Sort: by kind</option>
+        </select>
+        <div class="seg icons" id="densityf" title="density">
+          <button data-d="grid" class="active">▦ Grid</button>
+          <button data-d="list">≣ List</button>
+        </div>
+      </div>
+      <div class="tagrow" id="tagrow"><span class="lbl">concept</span></div>
+    </div>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+  <div class="jump" id="jump"></div>
+
+  <div id="collections"></div>
+
+  <section class="reveal" id="sec-atlas">
+    <div class="kicker">Threads across the collection</div>
+    <h2 style="color:var(--violet)">The Concept Atlas</h2>
+    <p class="coll-desc">The same handful of ideas keep resurfacing in different costumes. Tap any thread to filter the whole library to the works that touch it.</p>
+    <div class="atlas" id="atlas"></div>
+  </section>
+
+  <section class="reveal" id="sec-lineage">
+    <div class="kicker">Two house styles</div>
+    <h2 style="color:var(--txt)">Design Lineage</h2>
+    <blockquote>The corpus speaks in two visual dialects — and they map almost perfectly onto its two purposes.</blockquote>
+    <div class="lineage">
+      <div class="lin gold">
+        <h4>The Editorial Codex</h4>
+        <div class="pal"><div class="sw" style="background:#08080d"></div><div class="sw" style="background:#e8b24a"></div><div class="sw" style="background:#8a7bff"></div><div class="sw" style="background:#e9e8f2"></div></div>
+        <p>Used for the conceptual work — the Field Guide and the Emergence Series. Deep ink, a literary serif paired with mono, and a fixed ritual: a Plain&nbsp;↔&nbsp;Formal register toggle, a "whole thing in one breath," a clickable ladder, a bespoke simulator, a glossary, a personal closing, an animated backdrop.</p>
+        <div class="meta">fonts · Fraunces + Spectral + JetBrains Mono<br>signature · register toggle · ladder · engine · glossary</div>
+      </div>
+      <div class="lin teal">
+        <h4>The Instrument Panel</h4>
+        <div class="pal"><div class="sw" style="background:#080a0d"></div><div class="sw" style="background:#2ee6c0"></div><div class="sw" style="background:#ffb454"></div><div class="sw" style="background:#e7ebef"></div></div>
+        <p>Used for the operational work — the model-setup generator, the toolchain explainers, the setup briefs. Near-black "black glass," a phosphor-teal accent with amber reserved for verification gates, Archivo + JetBrains Mono, scanline texture. Reads like load-bearing infrastructure, not a tutorial.</p>
+        <div class="meta">fonts · Archivo + JetBrains Mono<br>signature · black glass · teal accent · amber gates</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    the codex · an encyclopedia of interactive works<br>
+    keep every page in one folder and the whole library becomes navigable · <a href="index.html">field guide hub</a><br>
+    "two instincts, one shape: take a system, make it something you can run."
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============== DATA ============== */
+const G='var(--gold)',T='var(--teal)',V='var(--violet)';
+const MOVE={Substrate:'#8a7bff',Information:'#5ad0e0',Life:'#6fcf73',Mind:'#e8b24a',Agency:'#ff8a5c'};
+const WORKS=[
+ // I. Field Guide (vol = reading order)
+ {c:0,vol:0,t:"Discovery is a Schema Change",type:"essay",edge:G,file:"discovery-as-schema-change.html",live:true,span:true,
+  syn:"The origin piece. Getting a better answer isn't the same as changing the question you can ask — telling genuine discovery from search, from the Wang & Buehler (MIT, 2026) categorical framework.",
+  mech:"Transport prior knowledge across a schema change, then measure the residual to see if real discovery occurred.",
+  tags:["discovery","category theory","agents","information"]},
+ {c:0,vol:2,t:"Time Is Not Fundamental",type:"essay",edge:G,file:"time-is-not-fundamental.html",live:true,
+  syn:"Delete every clock and lose nothing; delete change and time has nothing left to be. The river of time as a story the records tell.",
+  mech:"Remove the clocks vs. freeze all change — watch which one keeps its time.",
+  tags:["time","emergence","records","quantum"]},
+ {c:0,vol:3,t:"The Arrow of Time Is Entropy",type:"essay",edge:G,file:"arrow-of-time.html",live:true,
+  syn:"The laws don't care which way time runs; the arrow lives in the counting plus a freakishly ordered beginning.",
+  mech:"A gas box: let order spill into disorder, then try to run it backward.",
+  tags:["entropy","time","thermodynamics","information"]},
+ {c:0,vol:4,t:"Space Is Not Fundamental Either",type:"essay",edge:G,file:"space-is-not-fundamental.html",live:true,
+  syn:"Distance may be woven out of quantum entanglement. Cut the links between two regions and the geometry between them tears.",
+  mech:"Keep vs. cut entanglement; read the geometry off it and watch space connect or come apart.",
+  tags:["quantum","emergence","entanglement","space"]},
+ {c:0,vol:5,t:"You Are a Process, Not a Thing",type:"essay",edge:G,file:"you-are-a-process.html",live:true,
+  syn:"Almost every atom in you is replaced over the years, yet you persist. You're the pattern — the standing wave, not the water.",
+  mech:"Swap all the matter vs. scramble the pattern; see which one ends 'you.'",
+  tags:["consciousness","emergence","identity","thermodynamics"]},
+ {c:0,vol:6,t:"The Observer Makes It Classical",type:"essay",edge:G,file:"observer-makes-it-classical.html",live:true,
+  syn:"We never see a coin both heads and tails — not because minds collapse it, but because the environment measures everything, constantly.",
+  mech:"Isolate a quantum system vs. let the world touch it; watch interference fringes survive or wash out.",
+  tags:["quantum","decoherence","information","consciousness"]},
+ {c:0,vol:7,t:"Some Truths Have No Proof",type:"essay",edge:G,file:"some-truths-have-no-proof.html",live:true,
+  syn:"Any system rich enough for arithmetic holds a true statement it can never prove — and can't certify its own consistency. Gödel, made tangible.",
+  mech:"A proof-machine halts on an ordinary theorem but spins forever on the sentence that says it can't be proved.",
+  tags:["computation","information","logic","agents"]},
+ {c:0,vol:8,t:"Life Is What the Second Law Does",type:"essay",edge:G,file:"life-and-the-second-law.html",live:true,
+  syn:"Capstone. Life isn't order fighting decay — it's how a driven system burns through gradients faster. It rides the second law.",
+  mech:"Seal a box (it dies into sameness) vs. drive energy through it (it grows structure).",
+  tags:["thermodynamics","emergence","entropy","life"]},
+ {c:0,vol:99,t:"Field Guide — Index Hub",type:"essay",edge:G,file:"index.html",live:true,hub:true,
+  syn:"The landing page tying the eight volumes together, each a colored chapter card with the shared 'take the system, apply one operation, measure what survives' motif.",
+  mech:"Navigation hub · constellation backdrop · eight chapter cards.",
+  tags:["emergence"]},
+
+ // II. Emergence Series (m = movement)
+ {c:1,m:"Substrate",t:"Constructor Theory",type:"course",edge:G,file:"emergence/constructor-theory.html",live:false,
+  syn:"Physics rewritten as which transformations are possible vs. impossible, rather than what happens next (Deutsch & Marletto).",
+  mech:"Interactive ladder + bespoke simulator; Rosetta glossary mapping to the Onyx stack.",tags:["substrate","information","physics","emergence"]},
+ {c:1,m:"Substrate",t:"The Holographic Principle",type:"course",edge:G,file:"emergence/holographic-principle.html",live:false,
+  syn:"Reality as boundary information — a volume's content encoded on its surface ('t Hooft, Susskind, Bekenstein).",
+  mech:"Ladder + simulator + stack-mapped glossary.",tags:["substrate","quantum","information","space"]},
+ {c:1,m:"Information",t:"Landauer's Principle",type:"course",edge:G,file:"emergence/landauer.html",live:false,
+  syn:"Erasing a bit costs heat — the bridge between information and thermodynamics.",
+  mech:"Maxwell's-demon simulator: sort molecules, then pay the heat cost of erasing the memory.",tags:["information","thermodynamics","entropy","computation"]},
+ {c:1,m:"Information",t:"Quantum Darwinism",type:"course",edge:G,file:"emergence/quantum-darwinism.html",live:false,
+  syn:"How one classical reality emerges from the quantum substrate by redundant copying into the environment (Zurek).",
+  mech:"Simulator showing pointer states proliferate; glossary to stack.",tags:["quantum","decoherence","information","emergence"]},
+ {c:1,m:"Information",t:"Arrow of Time (course)",type:"course",edge:G,file:"emergence/arrow-of-time.html",live:false,
+  syn:"Entropy's arrow from initial conditions — the course-form companion to the Field Guide volume.",
+  mech:"Reversible particle gas with velocity-reversal: the arrow comes from the start, not the rules.",tags:["entropy","time","thermodynamics"]},
+ {c:1,m:"Life",t:"Assembly Theory",type:"course",edge:G,file:"emergence/assembly-theory.html",live:false,
+  syn:"Measuring genuine novelty by how hard an object is to build (Walker & Cronin) — a near-twin of the residual idea.",
+  mech:"Assembly-index simulator; glossary to Onyx.",tags:["life","information","emergence","complexity"]},
+ {c:1,m:"Life",t:"Autopoiesis",type:"course",edge:G,file:"emergence/autopoiesis.html",live:false,
+  syn:"Systems that continuously produce and repair themselves — life as self-making (Maturana & Varela).",
+  mech:"Self-repairing membrane ring with metabolism and puncture testing.",tags:["life","emergence","consciousness","thermodynamics"]},
+ {c:1,m:"Life",t:"Self-Organized Criticality",type:"course",edge:G,file:"emergence/self-organized-criticality.html",live:false,
+  syn:"Why systems tune themselves to the edge of chaos, where avalanches follow power laws (Bak, Tang, Wiesenfeld).",
+  mech:"Sandpile / avalanche simulator at the critical point.",tags:["complexity","emergence","life"]},
+ {c:1,m:"Mind",t:"Fungal / Physarum Computing",type:"course",edge:G,file:"emergence/fungal-computing.html",live:false,
+  syn:"Cognition with no center — slime molds and mycelia solving problems by distributed flow (Adamatzky, Nakagaki).",
+  mech:"Network-flow simulator routing without a controller; glossary to multi-agent stack.",tags:["consciousness","emergence","agents","life"]},
+ {c:1,m:"Mind",t:"The Free Energy Principle",type:"course",edge:G,file:"emergence/free-energy-principle.html",live:false,
+  syn:"Agents as surprise-minimizers maintaining themselves against disorder (Friston).",
+  mech:"Prediction-error / active-inference loop simulator.",tags:["consciousness","agents","information","life"]},
+ {c:1,m:"Mind",t:"Integrated Information (Φ)",type:"course",edge:G,file:"emergence/integrated-information.html",live:false,
+  syn:"Consciousness as how much a system's information is irreducibly integrated (Tononi).",
+  mech:"Φ simulator over small networks; glossary to assembleConsciousness().",tags:["consciousness","information","emergence"]},
+ {c:1,m:"Agency",t:"The Good Regulator Theorem",type:"course",edge:G,file:"emergence/good-regulator.html",live:false,
+  syn:"Every good regulator of a system must contain a model of that system (Conant & Ashby).",
+  mech:"Disturbance-response control loop where output quality tracks model fidelity exactly.",tags:["agents","governance","information","control"]},
+ {c:1,m:"Agency",t:"Requisite Variety",type:"course",edge:G,file:"emergence/requisite-variety.html",live:false,
+  syn:"Only variety can absorb variety — a controller needs as many moves as the world it tames (Ashby's Law).",
+  mech:"Token-flow visualizer showing variety leak when the regulator's moves run short.",tags:["agents","governance","control","information"]},
+ {c:1,m:"Agency",t:"Major Transitions",type:"course",edge:G,file:"emergence/major-transitions.html",live:false,
+  syn:"How evolution builds new levels of individuality — and how cooperation survives cheating (Maynard Smith & Szathmáry).",
+  mech:"Replicator dynamics: cooperation collapses without policing, stabilizes with conflict suppression.",tags:["governance","emergence","life","agents"]},
+ {c:1,m:"—",t:"Emergence Series — Landing",type:"course",edge:G,file:"emergence/index.html",live:false,hub:true,
+  syn:"The curriculum hub: all fourteen modules as colored movement sections (Substrate · Information · Life · Mind · Agency).",
+  mech:"Navigation hub · trimmed JS (backdrop + scroll-reveal only).",tags:["emergence"]},
+
+ // III. Instrument-Panel Tools
+ {c:2,t:"Local Model Setup · Agent Handoff Generator",type:"tool",edge:T,file:"local-model-setup.html",live:false,span:true,
+  syn:"A generator, not a guide. Set GPU, OS, engine and context; it does MoE-aware VRAM math, picks a model + quant, and compiles a terse, gated handoff spec a coding agent can execute. Now includes Qwen4-35B-A3B, the RTX PRO 6000 / RTX 3090, a 3090 test-box preset and a Modesty target.",
+  mech:"Real GPU picker · weights+KV-cache math vs. usable VRAM · 'Compile Agent Handoff' emits ROLE/TARGET/STEPS/DONE-WHEN.",tags:["agents","local LLM","GPU","tooling"]},
+ {c:2,t:"The Toolchain // Building for Hermes",type:"tool",edge:T,file:"hermes-toolchain.html",live:false,
+  syn:"An interactive field manual for the developer tooling under the agent stack (written for Hermes; Modesty is the current harness) — shell, WSL2, git, grep, npm/pnpm, ssh, tmux — framed around the real system.",
+  mech:"Fake shell REPL · interactive git commit graph · command-token dissector · pipe builder.",tags:["tooling","agents","developer","information"]},
+ {c:2,t:"How Software Works — Field Manual",type:"tool",edge:T,file:"how-software-works.html",live:false,
+  syn:"A deep primer on the software stack from transistors to agent code, with working logic under the hood, oriented to building for Modesty on the Onyx stack (Barbatos, Gitea, squash-merge governance).",
+  mech:"Real RegExp engine · functional semver resolver · simulated shell · clickable 7-layer stack & git object model.",tags:["tooling","developer","computation","information"]},
+ {c:2,t:"Bearden Hermes Desktop · 5090 Setup Brief (historical)",type:"tool",edge:T,file:"hermes-5090-setup-brief.html",live:false,
+  syn:"Historical: replaced by the Modesty desktop app and install-staff.ps1. A deployment brief for installing Hermes Desktop on staff machines against the 5090 backend — built around an 'Agent Handoff' trailer that becomes the shared truth crossing agent boundaries.",
+  mech:"Stateful brief · state envelope + failure lore + handoff trailer as the interop primitive.",tags:["agents","tooling","governance","developer"]},
+
+ // IV. Visualizers
+ {c:3,t:"Spren AI — Self-Learning System",type:"visualizer",edge:V,file:"spren-learning-flowchart.html",live:false,
+  syn:"An interactive flowchart of a self-learning AI's feedback architecture — three nested learning loops rendered on a gold-on-navy grid.",
+  mech:"Clickable loop diagram · expandable phase nodes.",tags:["agents","governance","control","emergence"]},
+ {c:3,t:"Muse — Autonomous Processing Pipeline (Muse era)",type:"visualizer",edge:V,file:"muse-pipeline-flowchart.html",live:false,
+  syn:"A six-phase walkthrough of the firm's autonomous document-to-deliverable pipeline, ending in institutional intelligence that compounds each season.",
+  mech:"Six expandable phase nodes · 'always learning' connectors · audit-trail framing.",tags:["agents","governance","tooling","information"]},
+];
+
+const COLLECTIONS=[
+ {name:"The Field Guide to Impossible Ideas",no:"I",cls:"gold",dot:G,short:"Field Guide",
+  desc:"Eight volumes plus a hub. Each takes one strange, well-supported idea and builds it to the same shape — one breath, one ladder, one engine, one worked example — in the editorial-codex style."},
+ {name:"The Emergence Series",no:"II",cls:"gold",dot:G,short:"Emergence",
+  desc:"Fourteen interactive courses across five movements — Substrate, Information, Life, Mind, Agency — each with a register toggle, a bespoke simulator, and a Rosetta-stone glossary mapping the science onto the Onyx stack (written in the Muse era)."},
+ {name:"Instrument-Panel Tools & Explainers",no:"III",cls:"teal",dot:T,short:"Tools",
+  desc:"Operational machines in the black-glass aesthetic: a model-setup generator that compiles agent handoffs, and deep interactive manuals for the toolchain underneath the agent stack (Hermes then, Modesty now)."},
+ {name:"System Visualizers",no:"IV",cls:"violet",dot:V,short:"Visualizers",
+  desc:"Interactive diagrams that turn a working system into something you can click through — self-learning loops and the autonomous processing pipeline."},
+];
+const MOVE_ORDER=["Substrate","Information","Life","Mind","Agency","—"];
+const MOVE_LABEL={Substrate:"Substrate",Information:"Information",Life:"Life",Mind:"Mind",Agency:"Agency & Governance","—":"Hub"};
+
+const THREADS=[
+ {h:"Entropy & the Arrow of Time",p:"Why time has a direction, and how order and disorder trade places.",tags:["entropy","thermodynamics","time"]},
+ {h:"Emergence & Self-Organization",p:"How structure, life, and order arise from simpler substrate without a designer.",tags:["emergence","life","complexity"]},
+ {h:"Quantum Foundations",p:"Where the classical world comes from — decoherence, entanglement, emergent space.",tags:["quantum","decoherence","entanglement"]},
+ {h:"Mind & Consciousness",p:"What it takes for matter to model, integrate, and maintain a self.",tags:["consciousness"]},
+ {h:"Agents & Governance",p:"Control, regulation, cooperation, and the handoffs that let many agents act as one.",tags:["agents","governance","control"]},
+ {h:"Information & Computation",p:"Bits, proofs, and limits — the thread linking Landauer, Gödel, and the toolchain.",tags:["information","computation"]},
+ {h:"The Stack, Grounded",p:"Where abstract ideas and real infrastructure meet: Onyx's Modesty and Barbatos, plus the Muse and Hermes history.",tags:["tooling","developer","local LLM"]},
+];
+
+/* ============== STATE ============== */
+let activeType='all', activeTags=new Set(), q='', sortMode='collection', density='grid';
+const typeLabels={essay:"essay",course:"course",tool:"tool · generator",visualizer:"visualizer"};
+const collEl=document.getElementById('collections');
+const toastEl=document.getElementById('toast');
+
+function allConcepts(){const m={};WORKS.forEach(w=>w.tags.forEach(t=>m[t]=(m[t]||0)+1));return Object.keys(m).sort().map(t=>({t,n:m[t]}));}
+function isFiltering(){return !!(q||activeTags.size||activeType!=='all');}
+function matches(w){
+  const okType=activeType==='all'||w.type===activeType;
+  const okTags=activeTags.size===0||[...activeTags].every(t=>w.tags.includes(t));
+  const hay=(w.t+' '+w.syn+' '+w.mech+' '+w.tags.join(' ')+' '+(w.m||'')).toLowerCase();
+  const okQ=!q||hay.includes(q);
+  return okType&&okTags&&okQ;
+}
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.classList.remove('show'),1400);}
+
+/* ============== CARD ============== */
+function cardHTML(w,opts){
+  opts=opts||{};
+  const tags=w.tags.map(t=>`<span class="ct" data-tag="${t}">${t}</span>`).join('');
+  const labels=[];
+  if(opts.showColl){const col=COLLECTIONS[w.c];labels.push(`<span class="clabel"><span class="d" style="background:${col.dot}"></span>${col.short}</span>`);}
+  if(w.c===0&&w.vol>0&&w.vol<90)labels.push(`<span class="clabel">Vol ${w.vol}</span>`);
+  if(w.c===1&&w.m&&w.m!=='—'&&opts.showMove)labels.push(`<span class="clabel"><span class="d" style="background:${MOVE[w.m]}"></span>${w.m}</span>`);
+  const labelrow=labels.length?`<div class="labelrow">${labels.join('')}</div>`:'';
+  const foot = w.live
+    ? `<a class="open" href="${w.file}" style="--edge:${w.edge}">open ↗</a><button class="copyf" data-f="${w.file}">⧉ ${w.file}</button>`
+    : `<span class="arch">▢ archived</span><button class="copyf" data-f="${w.file}">⧉ ${w.file}</button>`;
+  const sp=(w.span&&density==='grid')?' span':'';
+  return `<article class="card${sp}" style="--edge:${w.edge}" data-i="${w.idx}">
+    <div class="ctop"><div class="titwrap"><h3>${w.t}</h3>${labelrow}</div><span class="type">${typeLabels[w.type]||w.type}</span></div>
+    <div class="syn">${w.syn}</div>
+    <div class="mech"><b>mechanism ·</b> ${w.mech}</div>
+    <div class="tags">${tags}</div>
+    <div class="foot">${foot}</div>
+  </article>`;
+}
+
+/* ============== RENDER ============== */
+function render(){
+  WORKS.forEach((w,i)=>w.idx=i);
+  collEl.innerHTML='';
+  const flat = isFiltering() || sortMode!=='collection';
+
+  if(!flat){
+    // BROWSE MODE — grouped
+    COLLECTIONS.forEach((col,ci)=>{
+      const items=WORKS.filter(w=>w.c===ci);
+      const sec=document.createElement('section');sec.id='sec-'+ci;sec.className='reveal in';
+      let inner=`<div class="coll-head ${col.cls}"><span class="coll-no">Collection ${col.no}</span><h2>${col.name}</h2></div><p class="coll-desc">${col.desc}</p>`;
+      if(ci===1){
+        // sub-group by movement
+        MOVE_ORDER.forEach(mv=>{
+          const mItems=items.filter(w=>(w.m||'—')===mv);
+          if(!mItems.length)return;
+          inner+=`<div class="movement"><span class="d" style="background:${MOVE[mv]||'#5f5e7e'}"></span>${MOVE_LABEL[mv]}<span class="ln"></span></div>`;
+          inner+=`<div class="grid ${density}">${mItems.map(w=>cardHTML(w,{showMove:false})).join('')}</div>`;
+        });
+      } else {
+        inner+=`<div class="grid ${density}">${items.map(w=>cardHTML(w,{})).join('')}</div>`;
+      }
+      sec.innerHTML=inner;collEl.appendChild(sec);
+    });
+  } else {
+    // RESULTS MODE — flat
+    let items=WORKS.filter(matches);
+    if(sortMode==='az')items=items.slice().sort((a,b)=>a.t.localeCompare(b.t));
+    else if(sortMode==='type')items=items.slice().sort((a,b)=>a.type.localeCompare(b.type)||a.t.localeCompare(b.t));
+    else items=items.slice().sort((a,b)=>a.c-b.c||(a.vol||0)-(b.vol||0));
+    const sec=document.createElement('section');sec.className='in';
+    if(items.length){
+      sec.innerHTML=`<div class="grid ${density}">${items.map(w=>cardHTML(w,{showColl:true,showMove:true})).join('')}</div>`;
+    } else {
+      sec.innerHTML=`<div class="empty">No works match these filters.<br><b>Try removing a concept</b> or clearing the search.</div>`;
+    }
+    collEl.appendChild(sec);
+  }
+  bindCards();
+  renderStatus();
+  renderJump(!flat);
+}
+
+function bindCards(){
+  document.querySelectorAll('.ct').forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();toggleTag(c.dataset.tag);}));
+  document.querySelectorAll('.copyf').forEach(b=>b.addEventListener('click',()=>{
+    const f=b.dataset.f;navigator.clipboard&&navigator.clipboard.writeText(f);
+    b.classList.add('done');const o=b.innerHTML;b.innerHTML='✓ copied';toast('Copied filename: '+f);
+    setTimeout(()=>{b.classList.remove('done');b.innerHTML=o;},1200);
+  }));
+}
+
+/* ---- status bar ---- */
+function renderStatus(){
+  const sb=document.getElementById('statusbar');
+  const shown=isFiltering()?WORKS.filter(matches).length:WORKS.length;
+  let html=`<span class="count"><b>${shown}</b> of ${WORKS.length} works${isFiltering()?' match':' · grouped by collection'}</span>`;
+  const chips=[];
+  if(activeType!=='all')chips.push(`<span class="fchip" data-rm="type">${activeType}<span class="x">×</span></span>`);
+  [...activeTags].forEach(t=>chips.push(`<span class="fchip" data-rm="tag" data-v="${t}">${t}<span class="x">×</span></span>`));
+  if(q)chips.push(`<span class="fchip" data-rm="q">“${q}”<span class="x">×</span></span>`);
+  if(chips.length){html+=`<div class="fchips">${chips.join('')}</div><button class="clearall" id="clearall">clear all</button>`;}
+  sb.innerHTML=html;
+  sb.querySelectorAll('.fchip').forEach(ch=>ch.addEventListener('click',()=>{
+    const rm=ch.dataset.rm;if(rm==='type'){activeType='all';syncType();}else if(rm==='tag'){activeTags.delete(ch.dataset.v);}else if(rm==='q'){q='';document.getElementById('search').value='';}
+    syncTags();render();
+  }));
+  const ca=document.getElementById('clearall');if(ca)ca.addEventListener('click',clearAll);
+}
+
+/* ---- jump nav ---- */
+function renderJump(show){
+  const j=document.getElementById('jump');
+  if(!show){j.style.display='none';return;}
+  j.style.display='flex';
+  j.innerHTML=COLLECTIONS.map((c,i)=>`<a href="#sec-${i}"><span class="d" style="background:${c.dot}"></span>${c.short}</a>`).join('')
+   +`<a href="#sec-atlas"><span class="d" style="background:var(--violet)"></span>Atlas</a>`
+   +`<a href="#sec-lineage"><span class="d" style="background:var(--txt-faint)"></span>Lineage</a>`;
+}
+
+/* ============== FILTER WIRING ============== */
+function toggleTag(tag){activeTags.has(tag)?activeTags.delete(tag):activeTags.add(tag);syncTags();render();scrollTop();}
+function syncTags(){document.querySelectorAll('#tagrow .tag').forEach(el=>el.classList.toggle('on',activeTags.has(el.dataset.tag)));}
+function syncType(){document.querySelectorAll('#typef button').forEach(b=>b.classList.toggle('active',b.dataset.t===activeType));
+  document.querySelectorAll('.stat.clickable').forEach(s=>s.classList.toggle('sel',s.dataset.type===activeType));}
+function clearAll(){activeTags.clear();q='';activeType='all';document.getElementById('search').value='';syncType();syncTags();render();scrollTop();}
+function scrollTop(){const c=document.querySelector('.controls');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});}
+
+/* tag row with show-more */
+const tagrow=document.getElementById('tagrow');
+const concepts=allConcepts();
+concepts.forEach((o,i)=>{const b=document.createElement('button');b.className='tag'+(i>=12?' hideable':'');b.dataset.tag=o.t;
+  b.innerHTML=`${o.t}<span class="cnt">${o.n}</span>`;b.onclick=()=>toggleTag(o.t);tagrow.appendChild(b);});
+if(concepts.length>12){const mb=document.createElement('button');mb.className='moretags';mb.textContent=`+${concepts.length-12} more`;
+  mb.onclick=()=>{const ex=tagrow.classList.toggle('expanded');mb.textContent=ex?'show fewer':`+${concepts.length-12} more`;};tagrow.appendChild(mb);}
+
+/* type filter */
+document.querySelectorAll('#typef button').forEach(b=>b.addEventListener('click',()=>{activeType=b.dataset.t;syncType();render();scrollTop();}));
+/* sort + density */
+document.getElementById('sortsel').addEventListener('change',e=>{sortMode=e.target.value;render();});
+document.querySelectorAll('#densityf button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#densityf button').forEach(x=>x.classList.remove('active'));b.classList.add('active');density=b.dataset.d;render();}));
+/* search */
+const searchEl=document.getElementById('search');
+searchEl.addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render();});
+/* keyboard */
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&document.activeElement!==searchEl){e.preventDefault();searchEl.focus();}
+  else if(e.key==='Escape'){if(document.activeElement===searchEl){searchEl.blur();}clearAll();}
+});
+
+/* ---- stats (clickable to filter by kind) ---- */
+function buildStats(){
+  const c={works:WORKS.length,collections:COLLECTIONS.length,essay:WORKS.filter(w=>w.type==='essay').length,
+    course:WORKS.filter(w=>w.type==='course').length,tool:WORKS.filter(w=>w.type==='tool').length,
+    visualizer:WORKS.filter(w=>w.type==='visualizer').length,concepts:allConcepts().length};
+  const el=document.getElementById('stats');
+  el.innerHTML=
+   `<div class="stat"><div class="n">${c.works}</div><div class="l">works</div></div>
+    <div class="stat"><div class="n">${c.collections}</div><div class="l">collections</div></div>
+    <div class="stat clickable" data-type="essay"><div class="n">${c.essay}</div><div class="l">essays</div></div>
+    <div class="stat clickable" data-type="course"><div class="n">${c.course}</div><div class="l">courses</div></div>
+    <div class="stat clickable" data-type="tool"><div class="n">${c.tool}</div><div class="l">tools</div></div>
+    <div class="stat clickable" data-type="visualizer"><div class="n">${c.visualizer}</div><div class="l">visualizers</div></div>
+    <div class="stat"><div class="n">${c.concepts}</div><div class="l">concepts</div></div>`;
+  el.querySelectorAll('.stat.clickable').forEach(s=>s.addEventListener('click',()=>{
+    activeType=(activeType===s.dataset.type)?'all':s.dataset.type;syncType();render();scrollTop();}));
+}
+buildStats();
+
+/* ---- atlas ---- */
+const atlasEl=document.getElementById('atlas');
+THREADS.forEach(th=>{
+  const valid=th.tags.filter(t=>concepts.some(c=>c.t===t));
+  const n=WORKS.filter(w=>valid.some(t=>w.tags.includes(t))).length;
+  const div=document.createElement('div');div.className='thread';
+  div.innerHTML=`<h4>${th.h}</h4><p>${th.p}</p><span class="go">${n} works →</span>`;
+  div.onclick=()=>{activeTags=new Set(valid);activeType='all';q='';searchEl.value='';sortMode='collection';
+    document.getElementById('sortsel').value='collection';syncType();syncTags();render();scrollTop();};
+  atlasEl.appendChild(div);
+});
+
+render();
+
+/* ---- reveal + backdrop ---- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.05});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const cv=document.getElementById('bg'),ctx=cv.getContext('2d');let W,H,st;
+const COLS=['232,178,74','46,230,192','138,123,255'];
+function ini(){W=cv.width=innerWidth;H=cv.height=innerHeight;const n=Math.min(60,Math.floor(W/26));
+  st=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.1,vy:(Math.random()-.5)*.1,r:Math.random()*1.4+.4,c:COLS[Math.floor(Math.random()*3)],tw:Math.random()*6.3}));}
+function drw(t){ctx.fillStyle='rgba(8,8,13,.2)';ctx.fillRect(0,0,W,H);
+  for(let i=0;i<st.length;i++){const a=st[i];a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>W)a.vx*=-1;if(a.y<0||a.y>H)a.vy*=-1;
+    for(let j=i+1;j<st.length;j++){const b=st[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);if(d<116){ctx.strokeStyle='rgba(138,123,255,'+(.045*(1-d/116))+')';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}
+    ctx.fillStyle='rgba('+a.c+','+(.5*(.55+.45*Math.sin(t*.0012+a.tw)))+')';ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,7);ctx.fill();}
+  requestAnimationFrame(drw);}
+ini();requestAnimationFrame(drw);addEventListener('resize',ini);
+</script>
+</body>
+</html>

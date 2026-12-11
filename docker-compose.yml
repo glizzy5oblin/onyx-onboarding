@@ -1,0 +1,38 @@
+# Start:   docker compose up -d --build
+# Logs:    docker compose logs -f
+# HTTPS:   set DOMAIN in .env, then: docker compose --profile https up -d --build
+services:
+  app:
+    build: .
+    image: trainhub:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      PORT: "3000"
+    volumes:
+      - trainhub-data:/data
+    ports:
+      # Plain HTTP on the server. Keep 127.0.0.1 when a reverse proxy (or the https profile) is in front.
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-3000}:3000"
+
+  # Optional: automatic HTTPS with Caddy (Let's Encrypt). Needs ports 80 and 443 open and DNS pointing here.
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to app:3000
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  trainhub-data:
+  caddy-data:
+  caddy-config:

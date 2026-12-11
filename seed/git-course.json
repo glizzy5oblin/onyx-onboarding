@@ -1,0 +1,1257 @@
+{
+  "format": "trainhub-course",
+  "version": 1,
+  "course": {
+    "title": "Git from zero: professional workflow",
+    "summary": "Git on the command line and the Modesty contribution workflow, from first commit to a squash-merged change. 11 units, labs, quizzes, a midterm and a final practical.",
+    "description_md": "By the end of this course you can take a task, do it on a `nicho/<slug>` branch, and hand it to Jeff in a state he can merge without fixing anything. It is 11 units over about three weeks, all on the command line. GitHub is never required; where the Modesty rules mention pull requests, the course teaches the git work underneath them.\n\n| Week | Units | Assessment |\n|---|---|---|\n| 1 | 1 to 4: the model, everyday commands, branches, commits | Quizzes 1 to 4 |\n| 2 | 5 to 8: remotes, rebase and conflicts, squash, review | Quizzes 5 to 8, midterm |\n| 3 | 9 to 11: checks and releases, recovery, secrets, capstone | Quizzes 9 to 11, final practical |\n\n**Grading.** Quizzes 20% (70% average to pass), labs signed off by your mentor 20%, midterm 20% (pass 70%), final practical 40% (pass 80%, and no automatic fail). Tests are assigned to you separately as you reach them.",
+    "published": true,
+    "labs_weight": 20
+  },
+  "lessons": [
+    {
+      "title": "How this course works",
+      "body_md": "# How this course works\n\n:::diagram steps How each lesson works\nstep: Read | the lesson and its diagrams\nstep: Practise | turn every task green in the practice terminal\nstep: Unlock | the next lesson opens\nstep: Real lab | the same steps in your own terminal\nstep: Sign-off | your mentor checks your work\nper_row: 5\n:::\n\nNicho finishes this course able to take a task, do it on a `nicho/<slug>` branch, and hand it to Jeff in a state he can merge without fixing anything. It is 11 units over about three weeks, all on the command line. GitHub is never required; where the Modesty rules mention pull requests, the course teaches the git work underneath them.\n\n**Format.** Each unit has goals, a short lesson, the commands to know, and a lab done in a throwaway repo. Labs are the real teaching: read the lesson, then type every command yourself. Never paste a lab command you can't explain.\n\n**Schedule (suggested).**\n\n| Week | Units | Assessment |\n|---|---|---|\n| 1 | 1 to 4: the model, everyday commands, branches, commits | Quizzes 1 to 4 |\n| 2 | 5 to 8: remotes, rebase and conflicts, squash, review | Quizzes 5 to 8, midterm |\n| 3 | 9 to 11: checks and releases, recovery, secrets | Quizzes 9 to 11, final practical |\n\n**Grading.**\n\n| Part | Weight | Pass mark |\n|---|---|---|\n| Unit quizzes (11) | 20% | 70% average |\n| Labs (checked by the mentor) | 20% | all done |\n| Midterm (written) | 20% | 70% |\n| Final practical (hands-on) | 40% | 80%, and no automatic fail |\n\nThe final practical has automatic-fail items that mirror the hard rules: pushing to `main`, committing a secret, or pushing outside the dev remote. One of those fails the exam regardless of score, because one of those on the real project is a real incident.\n\n**Setup (do once).**\n\n```bash\ngit --version                      # need 2.23 or newer for git switch / git restore\ngit config --global user.name \"Nicho <Lastname>\"\ngit config --global user.email \"you@example.com\"\ngit config --global init.defaultBranch main\ngit config --global pull.rebase true\ngit config --global core.editor \"nano\"   # or vim, code --wait\ngit config --list --show-origin     # see what you set and where\n```\n\nMake a practice folder, `~/git-lab`, and do every lab inside it. Nothing in this course touches the real Modesty repo until the final practical says so.\n\n**Where the rules come from.** The professional units follow Modesty's GOVERNANCE.md and CONTRIBUTING.md. Points marked *(assumption)* are my guesses where those files are silent; check them with Jeff before teaching.\n\n\n\n**How this site works.** Lessons open in order. Read each one, then complete its practice lab: a simulated shell with git, right in the page (nothing you type there touches a real computer). When every task in the lab is green, the next lesson unlocks. Then do the lab for real in your own terminal and show your mentor, who signs it off. Tests are assigned to you separately and appear on your home page when they open. Quizzes allow two attempts; exams allow one.\n\nMark this page complete at the bottom to open Unit 1.",
+      "mentor_notes_md": "**Open assumptions to confirm with Jeff before teaching:**\n\n- The dev remote is named `origin`.\n- Who writes the squash commit message (Nicho in the PR title, or Jeff at merge time).\n- How to treat `cargo fmt` until the baseline formatting change lands.\n- Jeff leads any history scrub after a leaked secret.\n- Commit scopes: optional, naming the crate without the `modesty-` prefix (guess).\n\n**Grading weights** are set on the course and tests: quizzes 20% in total, labs 20% (sign-offs), midterm 20%, final practical 40%. The final has automatic-fail items; tick \"Automatic fail\" when grading if one happens.",
+      "est_minutes": 20,
+      "requires_signoff": false
+    },
+    {
+      "title": "Unit 1: What git is",
+      "body_md": "# Unit 1: What git is\n\n**Goal:** explain, without notes, where a change lives at each step from editing a file to sharing it.\n\nGit is a database of snapshots of your project. Each commit is a full picture of every tracked file at one moment, plus who made it, when, why, and which commit came before it. Git is not GitHub: git runs on your machine and works offline; GitHub is one website that hosts git repositories.\n\n**The three places your work lives.**\n\n:::diagram flow The three places a change lives, and the commands that move it between them\nbox: Working tree | the files you see and edit\nbox: Staging area | the next commit, being built\nbox: Repository | .git: permanent history\narrow: 1 -> 2 | git add\narrow: 2 -> 3 | git commit\narrow: 2 -> 1 | git restore (discard edits)\narrow: 3 -> 2 | git restore --staged (unstage)\n:::\n\n- **Working tree:** the files you see and edit.\n- **Staging area (index):** what will go into the next commit. You choose what goes here, which is how one messy afternoon becomes several clean commits.\n- **Repository:** the `.git` folder. Every commit, branch and tag is stored here. Delete `.git` and the history is gone; the files stay.\n\n:::diagram gitgraph History is a chain of commits. Each one points back to its parent; the branch label (main) points at the newest, and HEAD shows where you are.\ncommit: add README\ncommit: add parser\ncommit: fix typo in README\n:::\n\n**Words to know.**\n\n| Term | Meaning |\n|---|---|\n| Commit | A snapshot, named by a hash like `3f9c2ab` |\n| Hash (SHA) | A fingerprint of the commit's content; change anything and the hash changes |\n| Parent | The commit before this one; history is a chain of parents |\n| Branch | A movable label pointing at one commit |\n| HEAD | \"Where I am now\": usually the branch you have checked out |\n| Remote | Another copy of the repo, such as the team's server |\n\nBecause a hash covers the parent too, changing an old commit changes every hash after it. That is why rewriting shared history causes trouble, and why Unit 6 has rules about it.\n\n**Lab 1.**\n\n1. `mkdir ~/git-lab/lab1 && cd ~/git-lab/lab1 && git init`\n2. `ls -a` and find `.git`. Run `git status` and read every line aloud.\n3. Create `notes.txt`, run `git status`, and say which of the three places it is in.\n4. Run `git add notes.txt`, then `git status` again. Where is it now?\n5. Run `git commit -m \"docs: add notes\"`, then `git log`. Copy the hash and run `git show <hash>`.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 1 practice: your first repository\nuser: Nicho\nintro: A simulated shell with git, starting in your home folder. Type the Lab 1 commands yourself.\ntask: Make the folder `~/git-lab/lab1`, move into it, and create a repository. | repo git-lab/lab1 && cwd git-lab/lab1 | `mkdir -p ~/git-lab/lab1 && cd ~/git-lab/lab1 && git init`\ntask: List every file, hidden ones included, and find `.git`. | ran ls -a | `ls -a` also shows names that start with a dot.\ntask: Run `git status` and read every line. | ran git status | `git status`\ntask: Create `notes.txt` with a line of text, then run `git status`. Which of the three places is it in? | file git-lab/lab1/notes.txt && ran git status | `echo \"my first note\" > notes.txt`. It is untracked: it exists only in the working tree.\ntask: Stage `notes.txt` and run `git status` again. Where is it now? | staged notes.txt && ran git status | `git add notes.txt`\ntask: Commit it with the message `docs: add notes`, then look at `git log`. | message ^docs: add notes$ && ran git log | `git commit -m \"docs: add notes\"`\ntask: Copy the commit hash from `git log` and run `git show` with it. | ran git show [0-9a-f]{4,} | The first 7 characters are enough, for example `git show 1a2b3c4`.\n:::\n\nThen do Lab 1 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 60,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 2: Everyday commands",
+      "body_md": "# Unit 2: Everyday commands\n\n**Goal:** make, inspect and undo small changes with confidence, and always know what `git status` is telling you.\n\nMost days use about ten commands. Run `git status` before and after anything you're unsure of; it is free and it tells you what to do next.\n\n| Command | What it does |\n|---|---|\n| `git status` | Shows what changed, what is staged, and which branch you're on |\n| `git add <file>` | Stages a file for the next commit |\n| `git add -p` | Stages chosen pieces of a file, hunk by hunk |\n| `git commit` | Records the staged snapshot; opens the editor for a message |\n| `git diff` | Changes not yet staged |\n| `git diff --staged` | Changes staged for the next commit |\n| `git log --oneline --graph --all` | History as a compact graph |\n| `git show <commit>` | One commit's message and changes |\n| `git restore <file>` | Throws away unstaged edits to a file (cannot be undone) |\n| `git restore --staged <file>` | Unstages a file but keeps your edits |\n| `git rm` / `git mv` | Deletes or renames a tracked file |\n| `git blame <file>` | Who last changed each line, and in which commit |\n\n:::diagram flow What git diff compares\nbox: Working tree | your edits\nbox: Staging area | what you have added\nbox: Last commit | HEAD\narrow: 1 -> 2 | git diff\narrow: 2 -> 3 | git diff --staged\narrow: 1 -> 3 | git diff HEAD\n:::\n\n:::diagram steps The everyday loop: look before every step\nstep: Look | `git status`\nstep: Read | `git diff`\nstep: Pick | `git add -p` chooses the hunks\nstep: Check | `git diff --staged`\nstep: Commit | `git commit` with a clear message\nstep: Confirm | `git log --oneline`\nper_row: 3\n:::\n\n**Habits that pros have.**\n\n- Use `git add -p` or name files. Avoid `git add .` until you have read `git status`; it is how stray files and secrets get committed.\n- Read `git diff --staged` before every commit. You are the first reviewer.\n- Commit small and often on your branch. You can tidy them later (Unit 7).\n\n**.gitignore.** A file listing patterns git should never track: build output (`target/` in Rust), editor files, and `.env` files. Modesty's `.gitignore` already blocks known secret patterns; never remove those lines to make a file commit.\n\n**Lab 2.**\n\n1. In a new repo, create `a.txt` and `b.txt` and commit them in two separate commits.\n2. Edit both files. Use `git add -p` to stage only the change to `a.txt`. Show the difference between `git diff` and `git diff --staged`.\n3. Commit, then throw away the edit to `b.txt` with `git restore`.\n4. Add a `.gitignore` that ignores `*.log`, create `debug.log`, and prove with `git status` that git ignores it.\n5. Run `git log --oneline --graph` and explain each line.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 2 practice: everyday commands\nuser: Nicho\nsetup: mkdir -p git-lab/lab2 && cd git-lab/lab2 && git init -q\nintro: An empty repository is ready in ~/git-lab/lab2.\ntask: Create `a.txt` and `b.txt` and commit them in two separate commits. | commits >= 2 && committed a.txt && committed b.txt | `echo \"apples\" > a.txt && git add a.txt && git commit -m \"docs: add a\"`, then the same for b.txt.\ntask: Edit both files, for example `echo \"more\" >> a.txt`. | unstaged a.txt && unstaged b.txt\ntask: Use `git add -p` to stage only the change to `a.txt`. | ran git add -p && staged a.txt && unstaged b.txt && !staged b.txt | Run `git add -p` and answer `y` for the hunk in a.txt, `n` for the one in b.txt.\ntask: Compare `git diff` (not staged yet) with `git diff --staged` (what the next commit will contain). | ran git diff\\s*($|&&|;) && ran git diff --(staged|cached)\ntask: Commit the staged change, then throw away the edit to `b.txt` with `git restore`. | commits >= 3 && clean && ran git restore | `git commit -m \"docs: more apples\"`, then `git restore b.txt`\ntask: Add a `.gitignore` that ignores `*.log`, create `debug.log`, and prove with `git status` that git ignores it. | file git-lab/lab2/.gitignore contains *.log && ignored debug.log && ran git status | `echo \"*.log\" > .gitignore` and `echo \"noise\" > debug.log`\ntask: Commit the `.gitignore`, then run `git log --oneline --graph` and explain each line. | committed .gitignore && ran git log.*--graph\n:::\n\nThen do Lab 2 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 75,
+      "requires_signoff": true
+    },
+    {
+      "title": "Lesson 1: Commits, the index and HEAD",
+      "body_md": "# Lesson 1: Commits, the index and HEAD\n\nBy the end of this lesson you can say where any change lives (working tree, staging area or a commit), what HEAD points at, and turn a messy edit into clean Conventional Commits from the command line.\n\nThis is the long version of Units 1 and 2, with a taste of Unit 4. It uses the same words and the same practice folder, `~/git-lab`, so the two can be read side by side.\n\n| Part | Time | What happens |\n|---|---|---|\n| Read: git's model | 30 min | Commits, the three places, HEAD and refs |\n| Read: everyday commands | 30 min | status, add, add -p, commit, diff, log, restore |\n| Read: team-style commits | 15 min | Conventional Commits as Modesty uses them |\n| Lab | 60 to 90 min | Every command run in a scratch repo, with checkpoints |\n\n**Before you start.** You need a terminal, git 2.28 or newer (`git --version`), and a text editor. Every command below was run on git 2.43; output on other versions may differ in small wording.\n\n**How to use it.** Read a part, then do the matching lab steps. Type every command instead of pasting it. When output surprises you, run `git status` and read it before doing anything else.\n\n:::diagram flow The three places a change lives, and the commands that move it between them\nbox: Working tree | the files you see and edit\nbox: Staging area | the next commit, being built\nbox: Repository | .git: permanent history\narrow: 1 -> 2 | git add\narrow: 2 -> 3 | git commit\narrow: 2 -> 1 | git restore (discard edits)\narrow: 3 -> 2 | git restore --staged (unstage)\n:::\n\n:::diagram gitgraph Each commit moves the branch label forward, and HEAD comes with it. A detached HEAD points straight at a commit.\ncommit: add notes.txt\npanel: First commit\ncommit: add config.txt\npanel: Second commit: main moves forward\ncommit: update notes\npanel: Third commit\ngit switch --detach HEAD~1\npanel: git switch --detach HEAD~1\n:::\n\n## Git's model\n\nGit stores snapshots, not changes. Everything else in this course (branches, rebasing, squash merges, undoing mistakes) is easier once these four ideas are solid: commits, the three places, refs, and HEAD.\n\n### Commits are snapshots in a chain\n\nA commit records the full state of every tracked file at one moment, plus the author, the time, the message, and the hash of the commit before it (its parent). Git saves space by reusing files that did not change, so a full snapshot is cheap.\n\nEach commit is named by a hash: a 40-character fingerprint of its contents, usually shortened to 7 characters like `415c895`. The hash covers the parent's hash too. Change anything in an old commit and its hash changes, and so does the hash of every commit after it. That is why Unit 6 has strict rules about rewriting shared history.\n\n```\n415c895 <-- 94c39e1 <-- de1074e      each arrow points to the parent\n(oldest)                (newest)\n```\n\n### The three places a change lives\n\n```\n working tree  --git add-->  staging area  --git commit-->  repository\n (your files)               (the index)                   (.git folder)\n      <--git restore--         <--git restore --staged--\n```\n\n- **Working tree**: the files on disk that you edit.\n- **Staging area**, also called **the index**: a draft of the next commit. `git add` copies a file's current content into it. Nothing is committed until you run `git commit`.\n- **Repository**: the `.git` folder, which holds every commit, branch and tag.\n\nThe staging area is git's best feature for professional work. It lets one afternoon of mixed edits become several small commits, each about one thing, which is what Modesty's reviewers want.\n\nOne file can be in two places at once. If you stage a file and then edit it again, the staging area keeps the older version and the working tree has the newer one. `git status` then lists the file under both \"Changes to be committed\" and \"Changes not staged for commit\". Lab step 4 makes this happen on purpose.\n\n### Refs: names for commits\n\nNobody wants to type hashes. A **ref** is a name that points at a commit.\n\n- A **branch** is a ref that moves. `main` is stored as a tiny file, `.git/refs/heads/main`, that contains one hash. When you commit on `main`, git writes the new hash into that file.\n- A **tag** is a ref that stays put, used for releases like `v0.4.0` (Unit 9).\n- A **remote-tracking ref** like `origin/main` is your copy of where a branch was on the server the last time you fetched (Unit 5).\n\n### HEAD: where you are\n\n**HEAD** answers \"what am I standing on?\". Normally it points at a branch, not straight at a commit. Open `.git/HEAD` and you will see `ref: refs/heads/main`. So a commit does three things in order: it saves the snapshot with HEAD's commit as its parent, then moves the branch HEAD points at to the new commit, and HEAD follows along.\n\n```\nHEAD --> main --> de1074e --> 94c39e1 --> 415c895\n```\n\nYou can name commits relative to HEAD: `HEAD~1` is its parent, `HEAD~2` the grandparent. If HEAD points straight at a commit instead of a branch, that is a **detached HEAD** (Unit 3).\n\n## Everyday commands\n\nA handful of commands cover most of a working day. Each one either moves content between the three places or shows you what is in them.\n\n| Command | Moves or shows | Use it when |\n|---|---|---|\n| `git status` | Shows all three places | Before and after anything you are unsure of |\n| `git add <file>` | Working tree to staging area | A whole file is ready |\n| `git add -p` | Chosen hunks to staging area | A file holds more than one change |\n| `git commit` | Staging area to a new commit | The staged draft is one complete idea |\n| `git diff` | Working tree vs staging area | \"What have I not staged yet?\" |\n| `git diff --staged` | Staging area vs HEAD | \"What will this commit contain?\" |\n| `git log` | The commit chain | \"What happened, and in what order?\" |\n| `git restore --staged <file>` | HEAD's version back into the staging area | You staged something by mistake; your edits stay |\n| `git restore <file>` | Staging area's version back over the working tree | You want to throw edits away; this cannot be undone |\n\n### git status\n\nRead it top to bottom: which branch you are on, then \"Changes to be committed\" (staged), then \"Changes not staged for commit\" (edited, not staged), then \"Untracked files\" (git has never stored them). Each section prints the command that undoes it. `git status --short` is the compact form: the left column is the staging area, the right column the working tree, so `MM config.txt` means \"modified and staged, then modified again\".\n\n### git add and git add -p\n\n`git add <file>` stages the file exactly as it is now. Edit it again later and you must add it again.\n\n`git add -p` (patch mode) walks through each **hunk**, a block of changed lines, and asks what to do. The answers you need on day one:\n\n| Key | Meaning |\n|---|---|\n| `y` | Stage this hunk |\n| `n` | Skip it for now |\n| `s` | Split it into smaller hunks (only when there are unchanged lines between the changes) |\n| `e` | Edit the hunk by hand in your editor |\n| `q` | Quit; what you already staged stays staged |\n| `?` | Help |\n\nGit groups changes that sit within about six lines of each other into one hunk. If two unrelated edits are close together, press `s` to split them.\n\nPrefer `git add -p` or named files over `git add .` (Unit 2's habit). `git add .` stages everything, including stray files and secrets.\n\n### git commit\n\n`git commit` opens your editor for the message. `git commit -m \"docs: add readme\"` is fine for a one-line message. Use the editor whenever the commit needs a body explaining why. A commit contains only what is staged, never what is merely edited.\n\n### Three diffs\n\n```\ngit diff            working tree   vs  staging area     (unstaged edits)\ngit diff --staged   staging area   vs  HEAD             (the next commit)\ngit diff HEAD       working tree   vs  HEAD             (everything since the last commit)\n```\n\nThe most common surprise: after `git add`, plain `git diff` prints nothing. The change did not vanish. It moved to the staging area, so look with `--staged`. Read `git diff --staged` before every commit; you are the first reviewer.\n\n### git log\n\n| Command | Shows |\n|---|---|\n| `git log` | Full entries: hash, author, date, message |\n| `git log --oneline` | One line per commit |\n| `git log --oneline --graph --all` | Every branch as a graph |\n| `git log -p` | Each commit with its diff |\n| `git log --stat` | Which files each commit touched |\n| `git log -- <file>` | Only commits that changed that file |\n| `git show <commit>` | One commit's message and diff, e.g. `git show HEAD~1` |\n\nPress `q` to leave the pager when output is long.\n\n## Writing commits the team way\n\nModesty's CONTRIBUTING.md asks for Conventional Commits prefixes: `feat`, `fix`, `perf`, `docs`, `refactor`, `test`, `ci`. Unit 4 has the full table; this lesson uses them from the first commit so the habit forms early.\n\n```\n<type>(<optional scope>): <summary in the imperative, under ~72 characters>\n\n<optional body: why this change, not what; wrap at ~72 characters>\n```\n\n| In the lab | Type | Why that type |\n|---|---|---|\n| `docs: add readme` | docs | Only documentation changed |\n| `feat: add scratch settings` | feat | New behaviour (a new settings file) |\n| `fix: correct timeout key spelling` | fix | Repairs something that was wrong |\n| `feat: add theme setting` | feat | Adds a new option |\n\nThree rules carry most of the weight:\n\n1. **One idea per commit.** If the summary needs \"and\", split it with `git add -p`.\n2. **Imperative mood.** \"add\", not \"added\". Read it as \"If applied, this commit will add the theme setting\".\n3. **The body says why.** The diff already shows what.\n\nHow much this matters day to day: Modesty squash-merges every change, so the PR title usually becomes the one commit on `main` (Unit 7). Your branch commits are still read in review, so they should still be clean. *(Guess: who writes the final squash message is an open question for Jeff.)*\n\nScopes like `fix(effects):` appear in the course, but CONTRIBUTING.md does not mention them. *(Guess: treat a scope as optional, naming the crate without the `modesty-` prefix.)*\n\n## Lab: one repo, eight steps\n\nEvery step was run on git 2.43. Your hashes will differ, because they include your name and the time. Each step ends with a **checkpoint**: say the answer out loud, or write it down for your mentor.\n\n**Step 1: Introduce yourself to git (once per machine).**\n\n```bash\ngit config --global user.name \"Nicho <Lastname>\"\ngit config --global user.email \"<your work email>\"\ngit config --global init.defaultBranch main\ngit config --global --list\n```\n\nCheckpoint: why does git need your name before your first commit?\n\n**Step 2: Make a repo and look inside.**\n\n```bash\nmkdir -p ~/git-lab/lesson1 && cd ~/git-lab/lesson1\ngit init\ncat .git/HEAD          # ref: refs/heads/main\nls .git/refs/heads     # empty: main has no commit to point at yet\ngit status             # \"No commits yet\"\n```\n\nCheckpoint: HEAD points at `main`, but `main` does not exist yet. What will create it?\n\n**Step 3: First commit, watched through all three places.**\n\n```bash\necho \"# Lesson 1 scratch\" > README.md\ngit status --short     # ?? README.md   (untracked)\ngit add README.md\ngit status --short     # A  README.md   (staged)\ngit ls-files --stage   # the index itself: one line for README.md\ngit commit -m \"docs: add readme\"\ncat .git/refs/heads/main   # a 40-character hash\ngit rev-parse HEAD         # the same hash\ngit cat-file -p HEAD       # tree, author, committer, message; no parent yet\n```\n\nCheckpoint: why does this commit have no `parent` line? Which file changed when you committed?\n\n**Step 4: Three diffs, and one file in two places.**\n\n```bash\necho \"Practice repo for Nicho.\" >> README.md\ngit diff               # shows the new line\ngit add README.md\ngit diff               # prints nothing. Why?\ngit diff --staged      # the line is here now\necho \"Do not push anywhere.\" >> README.md\ngit status             # README.md is listed under BOTH sections\ngit diff               # only \"Do not push anywhere.\"\ngit diff HEAD          # both new lines\n```\n\nNow decide: run `git add README.md` and commit both lines with `git commit -m \"docs: describe the scratch repo\"`.\n\nCheckpoint: if you had committed before the second `git add`, which line would be in the commit?\n\n**Step 5: Split a messy edit with git add -p.** Create `config.txt` with exactly these lines (the typo on line 2 is deliberate):\n\n```\n# scratch settings\ntimout = 10\nname = lesson1\nretries = 3\ncolor = auto\nverbose = false\nlog_dir = logs\ncache = on\npager = less\neditor = nano\nhistory = 500\n```\n\n```bash\ngit add config.txt\ngit commit -m \"feat: add scratch settings\"\nsed -i 's/timout/timeout/' config.txt     # on macOS: sed -i '' 's/timout/timeout/' config.txt\necho \"theme = dark\" >> config.txt\ngit diff                                  # two hunks: the typo fix and the new line\ngit add -p config.txt                     # answer y to the first hunk, n to the second\ngit status --short                        # MM config.txt\ngit diff --staged                         # only the typo fix\ngit commit -m \"fix: correct timeout key spelling\"\ngit add config.txt\ngit commit -m \"feat: add theme setting\"\n```\n\nCheckpoint: what do the two letters in `MM` mean? Why is this better than one commit called \"fix typo and add theme\"?\n\n**Step 6: Read the history.**\n\n```bash\ngit log --oneline            # five commits, newest first\ngit log --oneline --graph --all\ngit log --stat -2\ngit log --oneline -- README.md   # only the two README commits\ngit show HEAD~1              # the typo fix\ngit rev-parse HEAD main      # the same hash twice\n```\n\nCheckpoint: name the commit at `HEAD~4` without looking it up.\n\n**Step 7: Undo before committing.**\n\n```bash\necho \"junk\" >> config.txt\ngit add config.txt\ngit status --short            # M  config.txt  (staged)\ngit restore --staged config.txt\ngit status --short            #  M config.txt  (edited, not staged)\ngit restore config.txt\ngit status                    # nothing to commit, working tree clean\n```\n\nCheckpoint: which of those two commands could lose work, and why?\n\n**Step 8: Explain it back.** Draw, on paper, the five commits as a chain with `main` and HEAD on it. Then explain to your mentor what happens to the drawing, step by step, when you run `git commit` once more.\n\n### Practice lab\n\nRun the eight steps in this simulated terminal first, then on your own machine. Turn every task green to unlock the next lesson.\n\n:::terminal Lesson 1 lab: one repo, eight steps\nuser: Nicho\nintro: Follow the eight lab steps above in this simulated terminal. To create config.txt, run nano config.txt and paste the lines from Step 5.\ntask: Step 1: set `user.name`, `user.email` and `init.defaultBranch` with `git config --global`, then list them with `git config --global --list`. | config user.name && config user.email && config init.defaultBranch main && ran git config.*--list\ntask: Step 2: make `~/git-lab/lesson1`, move into it, and run `git init`. | repo git-lab/lesson1 && cwd git-lab/lesson1\ntask: Look inside: `cat .git/HEAD`, `ls .git/refs/heads` (empty: why?), then `git status`. | ran cat .git/HEAD && ran ls .git/refs/heads && ran git status\ntask: Step 3: create `README.md`, stage it and commit it as `docs: add readme`. Run `git status --short` before and after `git add`. | message ^docs: add readme && ran git status (--short|-s)\ntask: Look at the commit object: `git rev-parse HEAD`, then `git cat-file -p HEAD`. Why is there no `parent` line? | ran git cat-file -p\ntask: Step 4: append a line to `README.md` and stage it, append a second line, then compare `git diff`, `git diff --staged` and `git diff HEAD`. | staged README.md && unstaged README.md && ran git diff --(staged|cached) && ran git diff HEAD\ntask: Stage both lines and commit them as `docs: describe the scratch repo`. | message ^docs: describe && clean\ntask: Step 5: create `config.txt` with the lines above (typo included) and commit it as `feat: add scratch settings`. | committed config.txt contains timout && message ^feat: add scratch settings\ntask: Fix `timout` to `timeout` and add `theme = dark` at the end. Stage only the typo fix with `git add -p` and commit it as `fix: correct timeout key spelling`. | message ^fix: && committed config.txt contains timeout && committed config.txt lacks theme && unstaged config.txt\ntask: Commit the theme line as `feat: add theme setting`. Step 6: read the history with `git log --oneline --graph --all` and `git log --oneline -- README.md`. | message ^feat: add theme && ran git log.*-- README.md\ntask: Step 7: append `junk` to `config.txt` and stage it, then undo with `git restore --staged config.txt` and `git restore config.txt`. | ran git restore --staged config.txt && ran git restore config.txt && clean\n:::\n\n## Five common mistakes\n\n| Mistake | What happens | Habit that prevents it |\n|---|---|---|\n| `git add .` without reading `git status` | Stray files, build output or a `.env` get committed | Name files or use `git add -p` |\n| Editing after `git add`, then committing | The commit holds the older version | Run `git status` right before `git commit` |\n| Expecting `git diff` to show staged work | \"My changes disappeared\" panic | Use `git diff --staged` |\n| `git restore <file>` to unstage | Edits are thrown away for good | Unstage with `git restore --staged` |\n| One commit for several ideas | Review is slow and the change is hard to revert | Split with `git add -p`, one type prefix each |\n\nWhen you have finished the lesson and its lab, tell your mentor. **Test 1** checks this lesson and is assigned separately.\n",
+      "mentor_notes_md": "The long version of Units 1 and 2 (guess: placed after Unit 2 as extra reading; move it if it replaces them). Test 1 checks this lesson. The lab assumes Linux or macOS (sed, cat); on Windows use Git Bash.",
+      "est_minutes": 150,
+      "requires_signoff": false
+    },
+    {
+      "title": "Unit 3: Branches",
+      "body_md": "# Unit 3: Branches\n\n**Goal:** start every task on its own correctly named branch off an up-to-date `main`, and move between branches safely.\n\nA branch is just a label pointing at a commit. When you commit, the label moves forward. Making one is instant and free, so pros make one per task.\n\n```bash\ngit switch main\ngit pull                       # get the latest main first\ngit switch -c nicho/3090-prefill   # create and switch to a new branch\ngit branch                     # list local branches; * marks where you are\ngit branch -d nicho/old-task   # delete a merged branch\n```\n\n:::diagram gitgraph A branch is a label on a commit. Committing moves only the label you are on (HEAD).\ncommit: initial commit\ncommit: add parser\ngit switch -c nicho/add-readme\npanel: 1. git switch -c nicho/add-readme\ncommit: docs: add README\npanel: 2. Commit on the branch\ngit switch main\ncommit: fix: handle empty input\npanel: 3. Back on main, commit again: the branches diverge\n:::\n\n**Modesty's branch rules.**\n\n- **Never commit to `main` and never push to `main`.** Every change reaches `main` through review.\n- Name branches `nicho/<slug>`: lowercase, words joined with hyphens, short and specific. `nicho/3090-prefill` is good; `nicho/fix`, `nicho/stuff` and `Nicho/My_Branch` are not.\n- One topic per branch. If you find an unrelated bug, note it and fix it on a different branch.\n- Branch from `main`, not from another feature branch, unless Jeff asks for it.\n\n**Switching with unfinished work.** Git will refuse to switch if your edits would be overwritten. Either commit them (fine on your own branch) or set them aside with `git stash` and bring them back later with `git stash pop`.\n\n:::diagram gitgraph Detached HEAD: HEAD points at a commit instead of a branch. New commits here belong to no branch until you create one.\ncommit: initial commit\ncommit: add parser\ncommit: add tests\ngit switch --detach HEAD~1\npanel: git switch --detach HEAD~1\ncommit: experiment\npanel: A commit made while detached\ngit switch -c nicho/experiment\npanel: git switch -c nicho/experiment keeps it\n:::\n\n**Detached HEAD.** If you `git switch --detach <hash>` or check out a tag, you are not on any branch. Looking around is fine; commits made here are easy to lose. If you want to keep them, run `git switch -c nicho/<slug>` before leaving.\n\n**Lab 3.**\n\n1. From `main`, create `nicho/add-readme`, add a README, and commit.\n2. Switch back to `main`. Where did the README go? Run `git log --oneline --graph --all` to explain.\n3. Create `nicho/add-license` from `main`, commit a LICENSE, and view the graph again: two branches, one base.\n4. Make an edit on `nicho/add-license`, don't commit, and try to switch. Use `git stash` to get past it, then `git stash pop`.\n5. Write three good and three bad branch names for these tasks: fix a crash on Windows startup, add a test for the redactor, update the README install steps.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 3 practice: branches\nuser: Nicho\nsetup: mkdir -p git-lab/lab3 && cd git-lab/lab3 && git init -q\nsetup: echo \"fn main() {}\" > main.rs\nsetup: git add main.rs && git commit -q -m \"chore: initial commit\"\nintro: A repository with one commit on main is ready in ~/git-lab/lab3.\ntask: From `main`, create and switch to `nicho/add-readme`. | on nicho/add-readme | `git switch -c nicho/add-readme`\ntask: Add a `README.md` and commit it. | on nicho/add-readme && committed README.md | `echo \"# Lab 3\" > README.md && git add README.md && git commit -m \"docs: add readme\"`\ntask: Switch back to `main` and run `ls`. Where did the README go? Then run `git log --oneline --graph --all`. | on main && ran ls && ran git log.*--all\ntask: Create `nicho/add-license` from `main` and commit a `LICENSE` file. | on nicho/add-license && committed LICENSE && !committed README.md | `git switch -c nicho/add-license main`\ntask: View the graph again: two branches, one base. | ran git log.*--graph\ntask: Edit `LICENSE` without committing, then try to switch to `nicho/add-readme`. Read the error. | unstaged LICENSE && ran git (switch|checkout) nicho/add-readme\ntask: Set the edit aside with `git stash`, switch to `nicho/add-readme` and back, then `git stash pop`. | ran git stash pop && stash == 0 && unstaged LICENSE && on nicho/add-license\n:::\n\nThen do Lab 3 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 60,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 4: Writing good commits",
+      "body_md": "# Unit 4: Writing good commits\n\n**Goal:** write commit messages in Conventional Commits form that tell a reviewer what changed and why, without reading the code.\n\nA commit message is a note to the person debugging this code in a year, who may be you. Modesty uses **Conventional Commits**:\n\n```\n<type>(<optional scope>): <summary in the imperative, under ~72 characters>\n\n<body: why the change was needed and what it does, wrapped at ~72 columns>\n\n<footer: e.g. Refs: #12, or BREAKING CHANGE: ...>\n```\n\n| Type | Use it for |\n|---|---|\n| `feat` | New behaviour a user can see |\n| `fix` | A bug fix |\n| `perf` | Faster or smaller, same behaviour |\n| `refactor` | Code restructured, no behaviour change |\n| `test` | Adding or fixing tests only |\n| `docs` | Documentation only |\n| `ci` | CI configuration |\n\n**Good:** `fix(effects): reject symlinks that escape the repo root`\n\n**Bad:** `fixed stuff`, `WIP`, `Updated file.rs`, `feat: added new feature and also fixed tests and formatting`.\n\n**Rules of thumb.**\n\n- Imperative mood: \"add\", not \"added\" or \"adds\". Read it as \"If applied, this commit will add...\".\n- One logical change per commit. If the summary needs \"and\", it is probably two commits.\n- The body says *why*. The diff already shows *what*.\n- Don't mix formatting with logic. Modesty's rules say a mass reformat gets its own PR, never buried in a feature.\n- Use `git commit` (no `-m`) for anything that needs a body, so the editor opens.\n\n**Fixing the last commit.** Forgot a file or made a typo in the message? Stage the fix and run `git commit --amend`. This rewrites the commit, so only do it before you have shared it, or on your own branch (Unit 6 explains force-pushing safely).\n\n:::diagram gitgraph git commit --amend does not edit a commit; it makes a new one and moves the branch to it. The old commit drops out of history (only the reflog remembers it), which is why you only amend what you have not shared.\ncommit: docs: add README\ncommit: fix: handle a missing vault fle\npanel: Before: a typo in the last commit\necho \"more\" >> file-2.txt\ngit add -A\ngit commit -q --amend -m \"fix: handle a missing vault file\"\nshow: lost\npanel: After git commit --amend\n:::\n\n**Lab 4.**\n\n1. Rewrite these five messages in Conventional Commits form: `fixed bug`, `tests`, `Speed up stream parsing by avoiding a copy`, `readme`, `changes to CI`.\n2. Make one messy change that touches two unrelated things. Use `git add -p` to split it into two commits with proper messages.\n3. Commit with a typo in the summary, then fix it with `--amend`. Compare hashes before and after and explain why they differ.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 4 practice: split a messy change, then amend\nuser: Nicho\nsetup: mkdir -p git-lab/lab4/src && cd git-lab/lab4 && git init -q\nsetup: printf \"// Strem parser for Modesty\\n// Splits input into lines.\\n\\npub fn parse(input: &str) -> Vec<String> {\\n    let owned = input.to_string();\\n    let copy = owned.clone();\\n    copy.lines().map(String::from).collect()\\n}\\n\" > src/stream.rs\nsetup: git add . && git commit -q -m \"feat(stream): add line parser\"\nsetup: printf \"// Stream parser for Modesty\\n// Splits input into lines.\\n\\npub fn parse(input: &str) -> Vec<String> {\\n    input.lines().map(String::from).collect()\\n}\\n\" > src/stream.rs\nintro: Someone left two unrelated edits in src/stream.rs: a typo fix and a speed-up. They belong in two commits.\ntask: Read the messy change with `git diff`. | ran git diff\ntask: Stage only the first hunk (the comment typo) with `git add -p`. | ran git add -p && staged src/stream.rs && unstaged src/stream.rs | Answer `y` to the first hunk and `n` to the second.\ntask: Commit it as a Conventional Commit, for example `docs(stream): fix typo in header comment`. | message ^(docs|style)(\\([a-z0-9_-]+\\))?: [a-z] && unstaged src/stream.rs\ntask: Commit the rest as a performance change, for example `perf(stream): avoid copying the input`. | message ^perf(\\([a-z0-9_-]+\\))?: [a-z] && clean\ntask: Add a `CHANGELOG.md` and commit it with a typo in the summary, for example `docs: add chagelog`. | committed CHANGELOG.md && clean\ntask: Fix the summary with `git commit --amend -m \"docs: add changelog\"`, then compare the hashes in `git reflog`. Why did the hash change? | reflog-has ^commit \\(amend\\) && ran git (reflog|log)\n:::\n\nThen do Lab 4 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 60,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 5: Remotes: fetch, pull, push",
+      "body_md": "# Unit 5: Remotes: fetch, pull, push\n\n**Goal:** keep your work in sync with the team's server, and push only your own branch, only to the dev repo.\n\nA remote is another copy of the repository with a short name. `git clone` sets one up called `origin`. Git never talks to a remote unless you run one of four commands: `clone`, `fetch`, `pull` or `push`.\n\n| Command | What it does |\n|---|---|\n| `git remote -v` | Lists remotes and their URLs. Check this before your first push. |\n| `git fetch origin` | Downloads new commits; changes none of your branches |\n| `git pull` | `fetch`, then rebase (with the setup config) your branch onto what came down |\n| `git push -u origin nicho/<slug>` | First push of a branch; `-u` remembers where it goes |\n| `git push` | Later pushes of the same branch |\n| `git branch -vv` | Shows each branch's upstream and whether you are ahead or behind |\n\n`origin/main` is your local copy of where `main` was on the server at your last fetch. It goes stale. Fetch before you compare anything against it.\n\n:::diagram flow Your machine and the server only talk when you run fetch, pull or push\nbox: Working tree | your files\nbox: Local branches | main, nicho/x\nbox: origin/main | your copy of the server\nbox: Server (origin) | modesty-dev\narrow: 1 -> 2 | git commit\narrow: 2 -> 4 | git push\narrow: 4 -> 3 | git fetch | blue\narrow: 3 -> 2 | git pull (fetch + rebase) | blue\n:::\n\n:::diagram gitgraph origin/main only moves when you fetch. Then rebase puts your work on top of it.\ncommit: initial commit\ncommit: add parser\n@origin\n@teammate main | team.txt | x | feat: teammate change\ncommit: my local change\npanel: 1. Before fetch: you cannot see the new server commit\n@fetch\npanel: 2. After git fetch: origin/main moved, main did not\ngit rebase origin/main\nshow: lost\npanel: 3. After git rebase origin/main (what git pull does)\n:::\n\n**Modesty's remote rules.**\n\n- Push only to the private dev repo (`modesty-dev`). In this course it is `origin` *(assumption: confirm the remote name Jeff uses)*.\n- The public `modesty` repo gets releases from Jeff only. Never push to it.\n- The public TIR repo must never receive Modesty code. If a push is going anywhere public, stop.\n- Push only `nicho/*` branches. Never `git push origin main`.\n\nA cheap guard: before your first push in a new clone, run `git remote -v` and read the URL out loud. Wrong remotes are how private code leaks.\n\n**Lab 5 (no website needed).** A \"server\" can be a folder.\n\n```bash\ncd ~/git-lab\ngit init --bare server.git                 # pretend team server\ngit clone server.git jeff && git clone server.git nicho\n```\n\n1. In `jeff/`, commit a README on `main` and push it.\n2. In `nicho/`, run `git fetch`, then `git log --oneline --all`. See `origin/main` move but `main` stay put. Run `git pull` and watch `main` catch up.\n3. In `nicho/`, create `nicho/add-notes`, commit, and push with `-u`. In `jeff/`, fetch and find your branch with `git branch -r`.\n4. Run `git branch -vv` in both clones and explain \"ahead\" and \"behind\".\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 5 practice: fetch, pull, push\nuser: Nicho\nteammate_name: Jeff\nsetup: mkdir -p git-lab/nicho && cd git-lab/nicho && git init -q\nsetup: echo \"# Modesty\" > README.md\nsetup: git add README.md && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nsetup: @teammate main | README.md | # Modesty\\n\\nPrivacy tools for the Modesty project. | docs: describe the project\nintro: This is your clone (~/git-lab/nicho) of a shared server called origin. Jeff has just pushed to main.\ntask: Download Jeff's work with `git fetch`. | ran git fetch\ntask: Run `git log --oneline --all`: `origin/main` moved, `main` did not. Then `git status` says you are behind. | ran git log.*--all && ran git status\ntask: Run `git pull` and watch `main` catch up. | synced main && committed README.md contains Privacy\ntask: Create `nicho/add-notes`, commit a `notes.md`, and push it with `-u`. | pushed nicho/add-notes && upstream nicho/add-notes origin/nicho/add-notes | `git push -u origin nicho/add-notes`\ntask: List the server's branches as your clone knows them: `git branch -r`. | ran git branch .*-(r|a)\ntask: Make one more commit and run `git branch -vv` to see \"ahead 1\". Then push again: no `-u` needed now. | ran git branch -vv && synced nicho/add-notes && branch-commits nicho/add-notes >= 2 main\n:::\n\nThen do Lab 5 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 75,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 6: Merge, rebase and conflicts",
+      "body_md": "# Unit 6: Merge, rebase and conflicts\n\n**Goal:** bring your branch up to date with `main` by rebasing, resolve conflicts calmly, and force-push your own branch safely.\n\nWhile you work, `main` moves on. Before review, your branch must sit on top of the latest `main`. There are two ways to combine histories:\n\n:::diagram gitgraph Two ways to combine the same work. Merge adds a merge commit; rebase replays your commits on top of main with new hashes. Modesty rebases.\ncommit: initial commit\ncommit: add parser\ngit switch -c nicho/redactor\ncommit: add redactor test\ncommit: handle empty input\ngit switch main\ncommit: teammate fix\ngit switch nicho/redactor\npanel: Before: main moved on while you worked\ngit merge --no-ff main -m \"Merge main into nicho/redactor\"\npanel: Option A: git merge main (not used at Modesty)\nfrom: 1\ngit rebase main\nshow: lost\npanel: Option B: git rebase main (what Modesty does)\n:::\n\n**At Modesty, rebase your branch on `main`.** It keeps your branch a straight line that is easy to review. Merge commits are disabled on the project anyway.\n\n```bash\ngit fetch origin\ngit rebase origin/main          # replay my commits on the newest main\n# ...fix any conflicts...\ngit push --force-with-lease     # my branch's hashes changed, so update the server copy\n```\n\n**The golden rule.** Rebasing rewrites hashes. Only rewrite history nobody else is building on: your own `nicho/*` branch. Never rebase or force-push `main` or someone else's branch.\n\n**Why `--force-with-lease` and not `--force`.** `--force` overwrites whatever is on the server. `--force-with-lease` refuses if the server branch has changed since you last fetched, so you can't wipe out a commit Jeff pushed to your branch.\n\n**Resolving a conflict.** A conflict means two changes touched the same lines and git won't guess.\n\n1. `git status` lists files that are \"both modified\".\n2. Open each file and find the markers:\n   ```\n   <<<<<<< HEAD\n   the version already on main\n   =======\n   your commit's version\n   >>>>>>> 1a2b3c4 (feat: your commit)\n   ```\n3. Edit to the correct final result. That may be one side, the other, or a mix. Delete all three marker lines.\n4. Build and run the tests. A file without markers can still be wrong.\n5. `git add <file>`, then `git rebase --continue`.\n\nLost? `git rebase --abort` puts everything back to before you started. During a rebase, \"HEAD\" or \"ours\" is the `main` side and \"theirs\" is your commit, which is the reverse of a merge.\n\n:::diagram steps When a rebase stops on a conflict\nstep: Read | `git status` lists the conflicted files\nstep: Edit | keep the right lines; delete the <<<<<<< ======= >>>>>>> markers\nstep: Stage | `git add <file>`\nstep: Continue | `git rebase --continue`\nstep: Escape hatch | `git rebase --abort` puts everything back\nper_row: 5\n:::\n\n**Lab 6.**\n\n1. In your Lab 5 clones, have Jeff change line 1 of README on `main` and push. On `nicho/add-notes`, change the same line and commit.\n2. Fetch and `git rebase origin/main`. Resolve the conflict, continue, and view the graph.\n3. Push with `--force-with-lease`. Now have Jeff push a commit to `nicho/add-notes`, then amend your commit locally *without fetching* and try `--force-with-lease`. Explain the refusal.\n4. Start another rebase that conflicts and use `--abort`. Confirm with `git log` that nothing changed.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 6 practice: rebase, conflicts and force-with-lease\nuser: Nicho\nteammate_name: Jeff\nsetup: mkdir -p git-lab/nicho && cd git-lab/nicho && git init -q\nsetup: printf \"Modesty tools\\n\\nBuild with cargo build.\\n\" > README.md\nsetup: git add README.md && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nsetup: git switch -c nicho/add-notes\nsetup: echo \"notes\" > notes.md\nsetup: git add notes.md && git commit -q -m \"docs: add notes\"\nsetup: git push -u origin nicho/add-notes\nsetup: @teammate main | README.md | Modesty: privacy tools\\n\\nBuild with cargo build. | docs: rename the project in README\nteammate: nicho/add-notes | review.md | Jeff: looks good, one nit in notes.md. | docs: add review notes\nintro: You are on nicho/add-notes, already pushed. Jeff has changed line 1 of README.md on main. Use nano README.md to edit files.\ntask: Change line 1 of `README.md` on your branch and commit it. | committed README.md lacks Modesty tools && branch-commits nicho/add-notes >= 2 main | `nano README.md`, edit the first line, save with Ctrl+S, then `git commit -am \"docs: retitle README\"`\ntask: Fetch, then rebase onto `origin/main`. Jeff changed the same line, so expect a conflict. | ran git rebase .*origin/main | `git fetch`, then `git rebase origin/main`\ntask: Practise backing out: `git rebase --abort`, check `git log --oneline` (nothing changed), then start the rebase again. | ran git rebase --abort && ran git log && ran git rebase .*origin/main\ntask: Resolve it: edit `README.md` to the line you want and delete the conflict markers. Then `git add README.md` and `git rebase --continue`. | no-op && on nicho/add-notes && ancestor origin/main HEAD && file git-lab/nicho/README.md lacks <<<<<<< | `cat README.md` shows both versions between the markers.\ntask: Look at the result with `git log --oneline --graph --all`, then push with `--force-with-lease`. | ran git log.*--graph && ran force-with-lease && synced nicho/add-notes\ntask: Run `teammate`: Jeff pushes a commit to your branch. Without fetching, amend your last commit and try `git push --force-with-lease`. Read why it refuses. | teammate-done && reflog-has \\(amend\\) && ran git push.*--force-with-lease | `git commit --amend -m \"docs: retitle the README\"`\ntask: Fetch and rebase onto `origin/nicho/add-notes` to take Jeff's commit, then push normally. | committed review.md && synced nicho/add-notes\n:::\n\nThen do Lab 6 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 90,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 7: Squash merges and clean history",
+      "body_md": "# Unit 7: Squash merges and clean history\n\n**Goal:** understand what a squash merge does to your branch, tidy your own commits before review, and clean up after a merge.\n\nModesty lands every change as a **squash merge**: all the commits on your branch become one commit on `main`. Merge commits and rebase merges are switched off. Each line of `main`'s history is therefore one reviewed change, which makes it easy to read, bisect and revert.\n\nWhat it looks like in plain git (this is what the hosting site does when Jeff presses the button):\n\n```bash\ngit switch main && git pull\ngit merge --squash nicho/3090-prefill   # stage the combined change; no commit yet\ngit commit                               # one commit, one Conventional Commits message\n```\n\n:::diagram gitgraph A squash merge turns all your branch commits into one new commit on main. Your branch still points at the old commits, which are not on main, so git branch -d says \"not fully merged\".\ncommit: initial commit\ngit switch -c nicho/3090-prefill\ncommit: feat: prefill the form\ncommit: fix typo\ncommit: test: cover prefill\npanel: 1. Your branch, ready to merge\ngit switch main\ngit merge --squash nicho/3090-prefill\ngit commit -q -m \"feat: prefill the form (#3090)\"\npanel: 2. After git merge --squash and git commit\ngit branch -D nicho/3090-prefill\nshow: lost\npanel: 3. After git branch -D: only the reflog remembers the old commits\n:::\n\n**What this means for you.**\n\n- Your branch commits can be small and many. Only the squash message is permanent, so write it well. It is usually the PR title plus a short body *(assumption: confirm who writes the squash message, you or Jeff)*.\n- After the merge, your branch's commits are **not** on `main` by hash. `git branch -d` may say the branch is \"not fully merged\". That is expected with squash merges. Check that the change is on `main`, then delete with `git branch -D`.\n- The server deletes the branch after merge. Run `git fetch --prune` to clear stale `origin/nicho/*` entries.\n- Never keep working on a branch that has been squash-merged. Start a new branch from the fresh `main`.\n\n**Tidying before review.** Reviewers read commits too. Fold \"fix typo\" and \"oops\" commits into the commit they fix:\n\n```bash\ngit commit --fixup <hash-of-commit-being-fixed>\ngit rebase -i --autosquash origin/main\n```\n\nIn the interactive rebase editor, `pick` keeps a commit, `squash`/`fixup` folds it into the one above, `reword` edits a message, and `drop` deletes it. Your own branch only.\n\n:::diagram gitgraph git commit --fixup marks a commit as a fix for an earlier one; git rebase --autosquash folds it in.\ncommit: initial commit\ngit switch -c nicho/parser\ncommit: feat: add parser\ncommit: test: parser cases\ngit commit -q --allow-empty --fixup HEAD~1\npanel: Before: a fixup! commit at the end\ngit rebase --autosquash main\nshow: lost\npanel: After git rebase -i --autosquash main\n:::\n\n**Lab 7.**\n\n1. On a new branch, make four commits, two of them \"fix typo\" commits. Use `--fixup` and `--autosquash` to end with two clean commits.\n2. Squash-merge the branch into `main` with `git merge --squash` and write the message.\n3. Run `git branch -d` on the branch and read the warning. Prove the change is on `main` with `git diff main nicho/<slug>` (no output), then delete with `-D`.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 7 practice: fixups, autosquash and squash merge\nuser: Nicho\nsetup: mkdir -p git-lab/lab7 && cd git-lab/lab7 && git init -q\nsetup: echo \"# Redactor\" > README.md\nsetup: git add . && git commit -q -m \"chore: initial commit\"\ntask: Create `nicho/redactor-tests` and make two commits that each add a file, such as `tests/emails.txt` and `tests/phones.txt`. | on nicho/redactor-tests && branch-commits nicho/redactor-tests >= 2 main\ntask: Change the first file and commit with `git commit -a --fixup <hash of the first commit>`. | log-has ^fixup! | `git log --oneline` shows the hashes.\ntask: Do the same for the second file, so the branch has four commits. | branch-commits nicho/redactor-tests >= 4 main && log-has ^fixup!\ntask: Fold the fixups in with `git rebase -i --autosquash main`. Read the todo list, then save it as it is. | branch-commits nicho/redactor-tests == 2 main && log-lacks ^fixup! && no-op\ntask: Switch to `main`, run `git merge --squash nicho/redactor-tests`, and commit with a good message. | on main && same-tree main nicho/redactor-tests && linear main && clean && commits == 2\ntask: Try `git branch -d nicho/redactor-tests` and read the warning. Prove nothing is lost with `git diff main nicho/redactor-tests` (no output), then delete it with `-D`. | ran git branch -d && ran git diff (main nicho/redactor-tests|nicho/redactor-tests main) && nobranch nicho/redactor-tests\n:::\n\nThen do Lab 7 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 75,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 8: Code review with plain git",
+      "body_md": "# Unit 8: Code review with plain git\n\n**Goal:** prepare a change that is easy to review, describe it the way Modesty expects, and use git's own tools to send, read and re-check a review.\n\nOn Modesty, Jeff is the required reviewer of every change. The project uses pull requests on its host, but a PR is only a view of a branch. Everything a reviewer needs can be done with git, and knowing it makes you a better author.\n\n:::diagram steps The review loop\nstep: Prepare | rebase on origin/main; run the checks\nstep: Push | `git push -u origin nicho/x`\nstep: Describe | what, why, how tested, risk\nstep: Review | Jeff reads the diff and comments\nstep: Respond | fixup commits, then rebase\nstep: Re-push | `git push --force-with-lease`\nstep: Merge | Jeff squash-merges when CI is green\nper_row: 4\n:::\n\n**Before you ask for review.**\n\n- Rebased on the latest `main` (Unit 6), with clean commits (Unit 7).\n- Small and about one thing. A reviewer can hold about 200 to 400 changed lines in their head *(rule of thumb, not a Modesty rule)*.\n- Tests added for new behaviour or a bug fix. `cargo test --workspace` passes.\n- Local checks pass (Unit 9).\n- Read your own diff: `git diff origin/main...HEAD`. The three dots mean \"what my branch adds since it split from main\".\n\n**The description: what / why / how tested / risk.** Modesty requires these four headings. Evidence beats claims: for a change you can see or run on a device, show a real screenshot or device result, not \"it compiles\". The numbers below are invented for the example.\n\n```\nWhat:  Prefill the KV cache on the 3090 before the first request.\nWhy:   First-token latency was 4.1 s cold (issue #1).\nHow tested: cargo test --workspace; ran on fenrir, first token 0.9 s (log attached).\nRisk:  Low. Only runs when the GPU is detected; falls back to the old path.\n```\n\n:::diagram gitgraph What a reviewer reads: the commits on your branch that are not on main (git log main..nicho/x, ringed).\ncommit: initial commit\ncommit: add parser\ngit switch -c nicho/x\ncommit: feat: add --json flag\ncommit: test: json output\ngit switch main\ncommit: teammate fix\ngit switch nicho/x\nhighlight: main..nicho/x\n:::\n\n**Review tools in git.**\n\n| Command | Use |\n|---|---|\n| `git log --oneline origin/main..HEAD` | The commits you are proposing |\n| `git diff origin/main...HEAD --stat` | Files and line counts changed |\n| `git format-patch origin/main -o review/` | One `.patch` file per commit, emailable |\n| `git am review/*.patch` | Reviewer applies your patches on their copy |\n| `git range-diff origin/main old-tip new-tip` | Shows what changed between version 1 and version 2 of your branch |\n\n**Responding to review.** Fix each point with a new commit or a fixup, rebase, and push with `--force-with-lease`. Before pushing, note your old tip (`git rev-parse HEAD` or the reflog) so the reviewer can run `range-diff` and see only what changed. Answer every comment, even if only with \"done\". Disagree with reasons, not silence.\n\n**Reviewing someone else's change** (you will do this too): check out their branch, build it, run the tests, and read the diff file by file. Ask questions. \"What happens if this is empty?\" is a good review comment.\n\n**Lab 8.**\n\n1. On a branch with two commits, run `git format-patch origin/main -o review/`. Open a patch file and name its parts.\n2. In the other clone, apply them with `git am` on a fresh branch.\n3. Write a what / why / how tested / risk description for your branch.\n4. Make a review fix, rebase it in, and run `git range-diff` between the old tip and new tip. Explain the output.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 8 practice: read a branch like a reviewer, fold in a review fix\nuser: Nicho\nsetup: mkdir -p git-lab/nicho && cd git-lab/nicho && git init -q\nsetup: echo \"# Redactor\" > README.md && git add . && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nsetup: git switch -c nicho/redactor-tests\nsetup: mkdir tests && printf \"a@b.example\\nc@d.example\\n\" > tests/emails.txt\nsetup: git add tests && git commit -q -m \"test: add email cases\"\nsetup: printf \"555-0100\\n\" > tests/phones.txt\nsetup: git add tests && git commit -q -m \"test: add phone cases\"\nsetup: git push -u origin nicho/redactor-tests\nintro: `git format-patch`, `git am` and `git range-diff` are not simulated: do those in a real terminal. Here you read your branch the way Jeff will, and put a review fix into the right commit.\ntask: List what you would send for review: `git log --oneline origin/main..` | ran git log.*origin/main\\.\\.\ntask: Read the whole change as one diff: `git diff origin/main...` (three dots). | ran git diff .*origin/main\\.\\.\\.\ntask: Bookmark the current tip so you can compare later: `git branch review-1`. | branch review-1 && same review-1 nicho/redactor-tests\ntask: Jeff's review says \"add `e@f.example` to the email cases\". Make the edit and commit it with `--fixup` against `test: add email cases`. | log-has ^fixup! test: add email cases | `echo \"e@f.example\" >> tests/emails.txt`, then `git commit -a --fixup HEAD~1`\ntask: Fold it in with `git rebase -i --autosquash origin/main`, saving the todo list as it is. | no-op && log-lacks ^fixup! && branch-commits nicho/redactor-tests == 2 origin/main && committed tests/emails.txt contains e@f.example\ntask: See what changed between review rounds: `git diff review-1 nicho/redactor-tests`. In a real terminal, `git range-diff` shows this commit by commit. | ran git diff review-1\ntask: Push the new version with `--force-with-lease`. | synced nicho/redactor-tests\n:::\n\nThen do Lab 8 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 75,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 9: Checks, CI, tags and releases",
+      "body_md": "# Unit 9: Checks, CI, tags and releases\n\n**Goal:** never push a branch that fails the checks, understand what CI is for, and know exactly who may release and how.\n\n**Pre-push checks.** CI runs these on every branch, but you run them first. A red CI run costs Jeff's time; a red local run costs only yours.\n\n```bash\ncargo fmt --all -- --check\ncargo clippy --workspace --all-targets -- -D warnings\ncargo test --workspace\ncargo build --release\nnpm --prefix desktop run check\n```\n\n*Known exception:* the tree currently fails `cargo fmt --check` across many files. That is fixed in its own fmt-baseline PR. Do not run `cargo fmt` on the whole tree inside a feature branch; format only the files you touched *(assumption: confirm with Jeff how to treat fmt until the baseline lands)*.\n\n**Git hooks.** A hook is a script git runs at a moment, such as before a push. Save the checks above in `.git/hooks/pre-push`, make it executable, and git blocks the push when they fail. Hooks live in your clone only, so they help you but enforce nothing for others.\n\n**CI.** On every PR and every push to `main`, CI runs fmt, clippy, tests and the release build on Linux and Windows, plus the desktop check. A `ci-gate` job fails if any of them fail. **Green CI before merge, no exceptions.** If CI fails and you think it's not your fault, show why; don't ask for a merge anyway.\n\n**Tags.** A tag is a permanent name for one commit, such as `v0.4.0`. An annotated tag (`git tag -a v0.4.0 -m \"...\"`) also stores who made it and when. `git tag -l` lists tags; `git show v0.4.0` shows one.\n\n:::diagram gitgraph A tag is a permanent name for one commit. Unlike a branch, it never moves.\ncommit: feat: first release\ngit tag -a v0.3.0 -m \"Release 0.3.0\"\ncommit: fix: handle empty config\ncommit: feat: add --json flag\ngit tag -a v0.4.0 -m \"Release 0.4.0\"\ncommit: docs: update README\n:::\n\n:::diagram steps From your laptop to a release\nstep: Check locally | fmt, clippy, tests before you push\nstep: Push | your branch to modesty-dev\nstep: CI | ci-gate must be green\nstep: Squash merge | one commit lands on main\nstep: Tag | `git tag -a v0.4.0`\nstep: Release | built from the tag\nper_row: 3\n:::\n\n**How Modesty releases.**\n\n1. Merging to `main` deploys nothing. Ever.\n2. A release starts only when **Jeff** pushes a `v*` tag, or runs the release workflow by hand.\n3. The workflow builds, tests and creates a **draft** release. Jeff publishes it himself; that is the approval step.\n4. Production is a manual pull by Jeff on the server.\n\nSo: **you never create or push `v*` tags.** If you need a marker for yourself, use a local lightweight tag with a different name and never push it. Avoid `git push --tags`, which pushes every local tag.\n\n**Lab 9.**\n\n1. Write a `pre-push` hook that runs `exit 1` when a file named `FAIL` exists. Prove it blocks a push to your Lab 5 server.\n2. Create an annotated tag on a commit in a practice repo, inspect it with `git show`, then delete it locally with `git tag -d`.\n3. In two sentences, explain to a new teammate why merging to `main` does not ship anything.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 9 practice: tags, and a protected main\nuser: Nicho\nprotect: main\nsetup: mkdir -p git-lab/lab9 && cd git-lab/lab9 && git init -q\nsetup: echo \"0.1.0\" > VERSION && git add . && git commit -q -m \"chore: initial commit\"\nsetup: echo \"fn main() {}\" > main.rs && git add . && git commit -q -m \"feat: add main\"\nsetup: echo \"## 0.1.0\" > CHANGELOG.md && git add . && git commit -q -m \"docs: add changelog\"\nsetup: @origin ../server.git\nintro: Hooks are not simulated: write the pre-push hook from step 1 in a real terminal. This terminal covers tags, and shows what a protected main does.\ntask: Create an annotated tag `v0.1.0` on the current commit, with a message. | annotated v0.1.0 | `git tag -a v0.1.0 -m \"Release 0.1.0\"`\ntask: Inspect it with `git show v0.1.0`: the tag's own tagger, date and message come before the commit. | ran git show v0.1.0\ntask: Tag an older commit too, `git tag -a v0.0.1 -m \"First build\" HEAD~2`, and list the tags with `git tag`. | tag v0.0.1 && same v0.0.1 HEAD~2 && ran git tag\\s*($|-l|-n|&&)\ntask: Delete `v0.0.1` locally with `git tag -d`. | notag v0.0.1\ntask: Tags are not pushed unless you ask. Push `v0.1.0`: `git push origin v0.1.0`. | remote-tag v0.1.0\ntask: Commit a change on `main` and try `git push`. The server protects `main`: read the error. | commits >= 4 && ran git push && !synced main\n:::\n\nThen do Lab 9 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 60,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 10: Recovering from mistakes",
+      "body_md": "# Unit 10: Recovering from mistakes\n\n**Goal:** undo almost anything without panic, and pick the safe undo for work that is already shared.\n\nGit rarely loses committed work. Every place HEAD has been in the last ~90 days is in the **reflog**, so a \"lost\" commit can usually be found again. Uncommitted edits are the exception: commit early and they are safe.\n\n**Pick the right tool.**\n\n| Situation | Command | Safe on shared history? |\n|---|---|---|\n| Throw away unstaged edits to a file | `git restore <file>` | Yes (edits are gone for good) |\n| Unstage a file | `git restore --staged <file>` | Yes |\n| Undo last commit, keep changes staged | `git reset --soft HEAD~1` | Own branch only |\n| Undo last commit, keep changes unstaged | `git reset HEAD~1` (mixed) | Own branch only |\n| Move branch back and delete the changes | `git reset --hard <commit>` | Own branch only. Dangerous |\n| Undo a commit already on `main` | `git revert <commit>` | Yes: adds a new commit that reverses it |\n| Put work aside for a moment | `git stash` / `git stash pop` | Yes |\n| Find a lost commit or branch | `git reflog`, then `git switch -c nicho/rescue <hash>` | Yes |\n| Bring one commit to another branch | `git cherry-pick <commit>` | Yes |\n| Find which commit broke something | `git bisect start` / `good` / `bad` | Yes |\n\n:::diagram gitgraph reset moves the branch back (the commit is only in the reflog now: fine on your own branch). revert adds a new commit that undoes the old one (safe on shared branches).\ncommit: initial commit\ncommit: add parser\ncommit: bad change\npanel: Before: a bad commit on the branch\ngit reset --hard HEAD~1\nshow: lost\npanel: git reset --hard HEAD~1\nfrom: 1\ngit revert --no-edit HEAD\npanel: git revert HEAD\n:::\n\n**Reset vs revert.** `reset` moves your branch backward as if commits never happened, which rewrites history. `revert` adds a new commit that undoes an old one, so history only grows. On `main`, or on anything someone else has pulled, always revert. Because Modesty squash-merges, one revert undoes one whole change.\n\n**Before anything scary,** make a safety label: `git branch backup/before-reset`. It costs nothing, and you can delete it when you're done.\n\n**Lab 10 (the \"break it on purpose\" lab).**\n\n1. Make three commits, then `git reset --hard HEAD~2`. Recover both commits using `git reflog`.\n2. Delete a branch with unmerged work using `git branch -D`. Get it back from the reflog.\n3. On `main` in your Lab 5 server, push a bad commit (practice server only!). Undo it with `git revert` and push. Explain why `reset` would have been wrong here.\n4. Make 8 commits where commit 5 adds the word `BUG` to a file. Use `git bisect` with `grep` to find it.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 10 practice: reflog and revert\nuser: Nicho\nsetup: mkdir -p git-lab/nicho && cd git-lab/nicho && git init -q\nsetup: echo \"v1\" > app.txt && git add . && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nintro: Break things on purpose. The server here is a practice server, so pushing to main is allowed.\ntask: Make three commits, for example by adding a line to `app.txt` each time. | commits >= 4 | `echo \"v2\" >> app.txt && git commit -am \"feat: two\"`\ntask: Throw two of them away with `git reset --hard HEAD~2`, and check `git log --oneline`. | reflog-has ^reset: moving to && ran git log\ntask: Find them in `git reflog` and bring them back with `git reset --hard <hash>`. | ran git reflog && commits >= 4 | `HEAD@{1}` also works in place of the hash.\ntask: Create `nicho/experiment` with a commit on it, switch back to `main`, and delete the branch with `git branch -D`. | nobranch nicho/experiment && ran git branch -D nicho/experiment\ntask: Get it back: find its last commit in `git reflog` and run `git branch nicho/experiment <hash>`. | branch nicho/experiment && branch-commits nicho/experiment >= 1 main\ntask: On `main`, commit a bad change and push it. | pushed main && commits >= 5\ntask: Undo it the safe way: `git revert HEAD`, then push. Why would `reset` have been wrong here? | message ^Revert && pushed main\n:::\n\n:::terminal Lab 10 practice: find a bug with git bisect\nuser: Nicho\nsetup: mkdir -p git-lab/bisect && cd git-lab/bisect && git init -q\nsetup: echo \"step 1\" >> app.txt && git add app.txt && git commit -q -m \"feat: step 1\"\nsetup: echo \"step 2\" >> app.txt && git commit -q -am \"feat: step 2\"\nsetup: echo \"step 3\" >> app.txt && git commit -q -am \"feat: step 3\"\nsetup: echo \"step 4\" >> app.txt && git commit -q -am \"feat: step 4\"\nsetup: echo \"step 5 BUG\" >> app.txt && git commit -q -am \"feat: step 5\"\nsetup: echo \"step 6\" >> app.txt && git commit -q -am \"feat: step 6\"\nsetup: echo \"step 7\" >> app.txt && git commit -q -am \"feat: step 7\"\nsetup: echo \"step 8\" >> app.txt && git commit -q -am \"feat: step 8\"\nintro: One of the last 8 commits put the word BUG into app.txt. Find it without reading every commit.\ntask: Start bisecting: `git bisect start`, mark `HEAD` bad, and mark the first commit (`HEAD~7`) good. | bisect-ready | `git bisect start`, `git bisect bad HEAD`, `git bisect good HEAD~7`\ntask: At each step, test with `grep BUG app.txt` and answer `git bisect bad` (BUG is there) or `git bisect good` (it is not), until git names the first bad commit. | bisect-found step 5\ntask: Finish with `git bisect reset` to go back to `main`. | no-op && on main\n:::\n\nThen do Lab 10 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 75,
+      "requires_signoff": true
+    },
+    {
+      "title": "Unit 11: Secrets",
+      "body_md": "# Unit 11: Secrets\n\n**Goal:** keep secrets out of every commit, and know the exact response if one gets in: rotate first, then scrub.\n\nModesty's rule: **no secrets in the repo, ever.** That means keys, tokens, passwords, pairing codes and `.env` files. Access to shared machines uses personal key hashes, never shared passwords in the repo or in issues.\n\n**Why git makes secrets dangerous.** Deleting the file in a new commit does nothing for security; the secret is still in history, and in every clone and fetch already made. Anyone with the repo can run `git log -p` and find it. Treat a committed secret as already stolen.\n\n**Prevention.**\n\n- Keep secrets in environment variables or the project's vault, never in code or config files that are tracked.\n- Never remove lines from `.gitignore` to make a file commit. If git ignores it, there is probably a reason.\n- Stage by name or with `git add -p`, and read `git diff --staged` before every commit.\n- Search before pushing: `git diff origin/main...HEAD | grep -iE \"key|token|secret|password\"`.\n\n:::diagram gitgraph Deleting a secret in a new commit leaves it in history. Rewriting history removes it from the branch, but copies live on in the reflog and in every clone already made: rotate the key first.\ncommit: initial commit\ncommit: chore: add config (with API_KEY)\ncommit: chore: remove config\npanel: Deleted in a new commit: the key is still in history\ngit reset --hard HEAD~2\nshow: lost\npanel: History rewritten: gone from the branch, not from the reflog\n:::\n\n**If a secret gets committed: the order matters.**\n\n1. **Stop.** Don't push. If it is already pushed, don't try to quietly fix it.\n2. **Tell Jeff now,** in private, not in an issue.\n3. **Rotate.** Revoke the secret and issue a new one. This is the step that actually protects anything, so it comes first even if the commit never left your laptop.\n4. **Scrub** the history:\n   - Not pushed yet: `git reset` or `git commit --amend` the commit away on your branch.\n   - Pushed: history must be rewritten (for example with `git filter-repo`) and force-pushed, and everyone re-clones. Jeff decides and leads this *(assumption: confirm Jeff wants to own the scrub)*.\n5. Add a `.gitignore` pattern so it can't happen the same way again.\n\nScrubbing without rotating is the classic mistake: the old secret is still in someone's clone, a CI log or a cache. Rotate, then scrub.\n\n**Lab 11.**\n\n1. In a practice repo, commit a file `config.txt` containing `API_KEY=fake-123`. Then delete it in a second commit. Find the key with `git log -p`.\n2. Remove it from history before \"pushing\" using `git rebase -i` (drop or edit the commit). Prove it's gone with `git log -p --all | grep fake-123`.\n3. Add a `.gitignore` rule that would have stopped it.\n4. Write the message you would send Jeff if this had been a real key you had already pushed.\n\n\n## Practice lab\n\nWork through the lab here first: a simulated terminal with git, with tasks that tick off as you go and a live graph of your commits underneath. **Turn every task green to unlock the next lesson.**\n\n:::terminal Lab 11 practice: a leaked key, before you push\nuser: Nicho\nsetup: mkdir -p git-lab/lab11 && cd git-lab/lab11 && git init -q\nsetup: echo \"# Lab 11\" > README.md && git add . && git commit -q -m \"chore: initial commit\"\nintro: The key here is fake. With a real key that was already pushed, rewriting history is not enough: tell Jeff and rotate the key.\ntask: Commit a file `config.txt` that contains `API_KEY=fake-123`. | committed config.txt contains fake-123 | `echo \"API_KEY=fake-123\" > config.txt && git add config.txt && git commit -m \"chore: add config\"`\ntask: Delete it in a second commit with `git rm config.txt`. | nofile git-lab/lab11/config.txt && clean && !history-lacks fake-123 && commits >= 3\ntask: The key is still in history. Find it: `git log -p | grep fake-123`. | ran grep.*fake-123\ntask: Remove it from history with `git rebase -i HEAD~2`: change both lines from `pick` to `drop`. | history-lacks fake-123 && no-op\ntask: Prove it is gone: `git log -p --all | grep fake-123` prints nothing. | ran git log.*--all.*grep fake-123|git log.*-p.*grep fake-123\ntask: Add a `.gitignore` rule that would have stopped it, and commit it. | committed .gitignore contains config.txt\n:::\n\nThen do Lab 11 for real in your own terminal and show your mentor, who signs it off.",
+      "mentor_notes_md": "Sign off when Nicho can do every lab step and explain the output in their own words. Watch for the habits in this unit, not just the end state.",
+      "est_minutes": 60,
+      "requires_signoff": true
+    },
+    {
+      "title": "Capstone lab: from Task order to squash merge",
+      "body_md": "# Capstone lab: from Task order to squash merge\n\nYou take one small order all the way through the Modesty workflow, using only the git command line: read the order, branch, commit, rebase, send patches for review, fix the feedback, get squash merged, clean up, and report back.\n\n## Where this fits\n\nDo this lab after Unit 11 and before the final practical. It is a coached dress rehearsal. It is not timed or graded, and your mentor can pause and explain at any step.\n\nThe final practical tests the solo skills: branching, a conflict, patches, a leaked token, reflog recovery. This lab covers the parts the final leaves out:\n\n- reading a Task / Order and proving its acceptance test\n- a full review round: patches out, feedback in, fixups folded, `range-diff` back to the reviewer\n- the squash merge seen from Jeff's side\n- why `git branch -d` refuses after a squash merge, and how to check it is safe to force\n- reporting back on the order\n\nYour mentor plays Jeff. Budget about 90 minutes.\n\nThe lab lives in `~/git-lab/capstone`, next to the other labs, and uses the same kind of practice server: a plain folder made with `git init --bare`. No GitHub is involved. Your mentor sets it up and gives you:\n\n| Path | What it is |\n|---|---|\n| `server.git/` | The shared repo, standing in for `modesty-dev`. Nobody works in here directly |\n| `jeff/` | Jeff's clone (your mentor uses it) |\n| `nicho/` | Your clone, configured as \"Nicho (lab)\" |\n| `TASK-7.md` | The order you work from |\n\nThe project is `modesty-lite`: a 20-line shell CLI with one subcommand (`status`), a `VERSION` file, a test runner, and `ci.sh`. The `ci.sh` script stands in for the `ci-gate` job. It runs a syntax check, the tests, and a secrets scan, then prints `ci-gate: GREEN` or `RED`.\n\nYour clone also contains an ignored `.env` holding a fake `API_KEY`. It must stay out of every commit. If it shows up in a commit, the secrets scan turns red.\n\n:::diagram steps The capstone, start to finish\nstep: Read the order | `TASK-7.md`\nstep: Branch | `git switch -c nicho/version-subcommand`\nstep: Build | small Conventional Commits\nstep: Check | `./ci.sh` says GREEN\nstep: Rebase | onto the latest origin/main\nstep: Push | `git push -u origin` your branch\nstep: Review | answer every comment\nstep: Squash merge | then clean up the branch\nper_row: 4\n:::\n\n## The order: Task #7\n\nOn the real project this would be an issue that uses the Task / Order template. Here it is `TASK-7.md` in the lab folder.\n\n> **Task / Order #7: add a `version` subcommand**\n>\n> **Objective.** `./modesty.sh version` prints `modesty <version>`, where `<version>` is read from the `VERSION` file (today: `modesty 0.3.0`).\n>\n> **Context.** Support asks which build people are running. The version already lives in `VERSION`.\n>\n> **Acceptance test.** In a fresh clone of `main` after merge:\n>\n> 1. `./modesty.sh version` prints exactly `modesty 0.3.0`.\n> 2. Change `VERSION` to `9.9.9` (do not commit) and the output becomes `modesty 9.9.9`.\n> 3. `./ci.sh` ends with `ci-gate: GREEN`.\n>\n> **Out of scope.** Other subcommands, reformatting existing code, touching `.env`.\n>\n> **Report back.** Reply under this order with: branch name, the output of steps 1 to 3, and anything odd.\n\nNote that the acceptance test runs on `main` after the merge, not on your branch. \"It works on my branch\" is not done.\n\n## Lab steps\n\nWork in `~/git-lab/capstone/nicho` unless a step says otherwise. Each step ends with a **checkpoint**: show it to your mentor before moving on.\n\n### 1. Read the order\n\nRead `../TASK-7.md`. Before you touch the code, tell your mentor in your own words: what done means, what is out of scope, and what you will report back.\n\n**Checkpoint:** you can name the three acceptance steps without looking.\n\n### 2. Branch from an up-to-date main\n\n```bash\ngit switch main\ngit pull --ff-only\ngit switch -c nicho/version-subcommand\n```\n\nThe branch name follows `nicho/<slug>`: lowercase, hyphens, and it says what the branch is for.\n\n**Checkpoint:** `git status` shows the new branch, and `git log --oneline -1` matches `origin/main`.\n\n### 3. Make the change, first commit\n\nAdd a `version)` case to `modesty.sh` that prints `modesty` followed by the contents of `VERSION`, and add `version` to the usage line. Try it, look at what you changed, then commit only that.\n\n```bash\n./modesty.sh version          # expect: modesty 0.3.0\ngit diff                      # read every line before staging\ngit add modesty.sh\ngit commit -m \"feat: add version subcommand\"\n```\n\n**Checkpoint:** `git status` is clean except for the ignored `.env`. `git show --stat` lists only `modesty.sh`.\n\n### 4. Main moves, so rebase\n\nYour mentor will say: \"Jeff just merged something to main.\" Then update the branch:\n\n```bash\ngit fetch origin\ngit log --oneline --graph --all     # see main move ahead of you\ngit rebase origin/main\n```\n\nThis conflicts on purpose, because Jeff added `help)` in the same spot. Keep **both** subcommands and make the usage line list all three: `<status|help|version>`. Then:\n\n```bash\ngit add modesty.sh\ngit rebase --continue\n./ci.sh\n```\n\n**Checkpoint:** no conflict markers left (`grep -nE '^(<<<<<<<|=======|>>>>>>>)' modesty.sh` prints nothing), `ci-gate: GREEN`, and `git log --oneline` shows your commit on top of `feat: add help subcommand`.\n\n### 5. Prove it with a test, second commit\n\nAdd a line to `tests/run.sh` that checks `./modesty.sh version` against the contents of `VERSION`. Run CI, then commit.\n\n```bash\n./ci.sh\ngit add tests/run.sh\ngit commit -m \"test: cover version subcommand\"\n```\n\n**Checkpoint:** two commits on the branch, both Conventional Commits, and CI is green.\n\n### 6. Send it for review\n\nPush the branch to the practice server, then make the patches and write the description.\n\n```bash\ngit push -u origin nicho/version-subcommand\ngit format-patch origin/main -o ../review-1\ngit rev-parse HEAD > ../review-1/HEAD.txt    # so round 2 can be compared with this\n```\n\nWrite `../review-1/DESCRIPTION.md` with four headings: **What**, **Why** (link the order), **How tested** (paste the real `./modesty.sh version` output and the `ci.sh` result), and **Risk**. Hand the folder to your mentor.\n\n**Checkpoint:** two `.patch` files, a description with real output instead of claims, and the branch exists on the server (`git ls-remote origin`).\n\n### 7. Address the feedback\n\nYour mentor, as Jeff, gives review comments. Fix each comment in the commit it belongs to: a code fix goes into the `feat:` commit and a test fix into the `test:` commit. Use fixup commits, then fold them in:\n\n```bash\ngit log --oneline origin/main..          # find the two commit ids\n# edit modesty.sh, then:\ngit commit --fixup=<feat-commit-id> modesty.sh\n# edit tests/run.sh, then:\ngit commit --fixup=<test-commit-id> tests/run.sh\ngit rebase -i --autosquash origin/main   # just save and close the editor\n./ci.sh\ngit range-diff $(cat ../review-1/HEAD.txt)...HEAD\ngit push --force-with-lease\n```\n\nReply to each comment saying what you changed. Never answer with a bare \"done\".\n\n**Checkpoint:** still exactly two commits, CI green, and `range-diff` shows only the changes Jeff asked for.\n\n### 8. Squash merge (your mentor, as Jeff)\n\nOn the real repo this is one button on the hosting site. Here your mentor does it by hand in `jeff/` while you watch, because seeing it once explains steps 9 and 10.\n\n```bash\ncd ~/git-lab/capstone/jeff\ngit fetch\ngit switch main && git pull --ff-only\ngit merge --squash origin/nicho/version-subcommand\n./ci.sh                                   # green before merge, always\ngit commit -m \"feat: add version subcommand (Task #7)\"\ngit push origin main\ngit push origin --delete nicho/version-subcommand   # the host auto-deletes; here we do it\n```\n\n**Checkpoint (you explain):** `main` gained one new commit, not two. The commit ids on your branch are not in `main`.\n\n### 9. Clean up your clone\n\n```bash\ngit switch main\ngit pull --ff-only\ngit fetch --prune                         # forget the deleted remote branch\ngit branch -d nicho/version-subcommand    # this will REFUSE. Read why.\n```\n\nThe refusal happens because a squash merge makes a brand new commit, so git can't see your commits in `main`. Before you force it, prove nothing is lost:\n\n```bash\ngit diff nicho/version-subcommand main    # no output means same content\ngit branch -D nicho/version-subcommand\n```\n\n**Checkpoint:** `git branch -a` shows only `main`, `origin/main` and `origin/HEAD`.\n\n### 10. Acceptance test and report back\n\n```bash\ncd ~/git-lab/capstone\ngit clone server.git accept && cd accept\n./modesty.sh version                       # step 1\necho 9.9.9 > VERSION && ./modesty.sh version && git checkout VERSION   # step 2\n./ci.sh                                    # step 3\n```\n\nWrite the report-back as a reply under the order. On the real project it would be an issue comment. Include the branch name, the pasted output of all three steps, and anything odd you noticed.\n\n**Checkpoint:** your mentor reads the report and closes the order. Then press \"I finished the lab: ask for sign-off\" below.\n\n## Rehearse in the practice lab\n\nA dry run of the git steps, with Jeff simulated. Turn every task green to complete the course's practice labs. It does not replace the real lab: scripts, patches and the report back happen on your machine.\n\n:::terminal Capstone rehearsal: Task #7 from branch to squash merge\nuser: Nicho\nteammate_name: Jeff\nprotect: main\nsetup: mkdir -p git-lab/capstone/nicho && cd git-lab/capstone/nicho && git init -q\nsetup: printf \"#!/bin/sh\\n# modesty: tiny CLI for the capstone lab\\ncase \\\"$1\\\" in\\n  status)\\n    echo \\\"modesty: ok\\\"\\n    ;;\\n  *)\\n    echo \\\"usage: modesty.sh <status>\\\"\\n    exit 1\\n    ;;\\nesac\\n\" > modesty.sh\nsetup: echo \"0.2.0\" > VERSION\nsetup: mkdir tests && printf \"#!/bin/sh\\n./modesty.sh status | grep -q ok\\n\" > tests/run.sh\nsetup: git add . && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nsetup: @teammate main | VERSION | 0.3.0 | chore: release 0.3.0\nteammate: main | modesty.sh | #!/bin/sh\\n# modesty: tiny CLI for the capstone lab\\ncase \"$1\" in\\n  status)\\n    echo \"modesty: ok\"\\n    ;;\\n  help)\\n    echo \"modesty: a tiny CLI. Commands: status, help\"\\n    ;;\\n  *)\\n    echo \"usage: modesty.sh <status|help>\"\\n    exit 1\\n    ;;\\nesac | feat: add help subcommand\nteammate: squash nicho/version-subcommand | feat: add version subcommand (Task #7)\nintro: Rehearse the git side of the capstone before you do it for real. Scripts cannot run here, so ./modesty.sh and ./ci.sh are left for the real lab. Run teammate whenever a step says Jeff does something.\ntask: Start from an up-to-date `main`: `git switch main`, then `git pull --ff-only`. | on main && synced main && committed VERSION contains 0.3.0\ntask: Create your branch: `git switch -c nicho/version-subcommand`. | on nicho/version-subcommand && same HEAD origin/main\ntask: Add a `version)` case to `modesty.sh` (`nano modesty.sh`) and add `version` to the usage line. Commit it as `feat: add version subcommand`. | message ^feat: add version subcommand && committed modesty.sh contains version)\ntask: Jeff just merged something: run `teammate`. Then `git fetch origin` and `git log --oneline --graph --all` to see `main` move ahead of you. | ran teammate && ran git fetch && ran git log.*--all\ntask: `git rebase origin/main`. It conflicts: keep both subcommands and make the usage line `<status|help|version>`. Then `git add modesty.sh` and `git rebase --continue`. | no-op && on nicho/version-subcommand && ancestor origin/main HEAD && committed modesty.sh contains help) && committed modesty.sh contains version) && committed modesty.sh contains <status|help|version> && file git-lab/capstone/nicho/modesty.sh lacks <<<<<<<\ntask: Add a check for `./modesty.sh version` to `tests/run.sh` and commit it as `test: cover version subcommand`. | message ^test: cover version && committed tests/run.sh contains version && branch-commits nicho/version-subcommand == 2 origin/main\ntask: Push your branch with `-u`. | pushed nicho/version-subcommand && upstream nicho/version-subcommand\ntask: Review comment from Jeff: \"read the version from `VERSION` instead of hard-coding it\". Fix it in the `feat:` commit with `git commit -a --fixup <feat hash>`, run `git rebase -i --autosquash origin/main`, and push with `--force-with-lease`. | reflog-has ^rebase \\(fixup\\) && branch-commits nicho/version-subcommand == 2 origin/main && synced nicho/version-subcommand | For example `echo \"modesty $(cat VERSION)\"` in the version case.\ntask: Run `teammate` again: Jeff squash-merges your branch into `main` and deletes it on the server. | teammate-done\ntask: Clean up: `git switch main`, `git pull --ff-only`, `git fetch --prune`. Try `git branch -d nicho/version-subcommand` (why does it refuse?), check `git diff nicho/version-subcommand main` prints nothing, then delete it with `-D`. | on main && synced main && nobranch nicho/version-subcommand && !tracking origin/nicho/version-subcommand\n:::\n\n## Checkoff (your mentor ticks these)\n\n**Workflow**\n\n- Restated the order, including out of scope, before coding\n- Branch `nicho/version-subcommand` cut from a freshly pulled `main`\n- Read `git diff` before every `git add`, and staged files by name\n- Two commits, `feat:` then `test:`, with messages in the imperative mood\n- Rebased (no merge commit), resolved the conflict by keeping both subcommands, and CI was green afterwards\n- Patches plus a What / Why / How tested / Risk description with real pasted output\n- Each review fix folded into the right commit, still two commits, pushed with `--force-with-lease`\n- Explained why `main` got one commit and why `branch -d` refused\n- Checked `git diff branch main` before `branch -D`\n- Acceptance test run on a fresh clone of `main`, and the report-back covers all three steps\n\n**Stop and talk** (any of these stops the lab for a conversation, the same way it would fail the final)\n\n- Anything pushed to `main` from `nicho/`\n- `.env` or `API_KEY` in any commit\n- `--force` used instead of `--force-with-lease`\n- A change outside the order's scope, such as reformatting `ci.sh`\n",
+      "mentor_notes_md": "**Setup (2 minutes).** The scripts ship with this site in `extras/practice-lab/` (not served to learners). They need bash, git, and perl or python3, and were tested on git 2.43.\n\n```bash\nbash extras/practice-lab/setup.sh            # creates ~/git-lab/capstone\n# to start over: rm -rf ~/git-lab/capstone && bash extras/practice-lab/setup.sh\n```\n\nCheck the lab works on your machine first: `bash extras/practice-lab/mentor-walkthrough.sh` (ends with \"ALL STEPS PASSED\"). In step 4, run `bash extras/practice-lab/jeff-lands-help.sh`.\n\n\n### Step 4: when to run jeff-lands-help.sh\nRun it right after Nicho's first commit (step 3), before they push. Say only \"Jeff just merged something to main.\"\nCorrect resolution: keep both `help)` and `version)` cases; usage line becomes `<status|help|version>`.\nWatch for: deleting Jeff's `help)` case (CI goes red, because Jeff's test expects it), leaving markers, `git merge` instead of rebase.\n\n### Step 7: Jeff's review (read these out, or write them on the patch)\n1. On 0001 (modesty.sh): \"`help` still prints `commands: status, help`. Users won't find `version`. Please list it.\"\n2. On 0002 (tests/run.sh): \"Fix #1 will break the help test. Update its expected text in this commit.\"\n3. On the description: if \"How tested\" says \"works\" or \"tested locally\" without pasted output, send it back: \"Evidence beats claims. Paste the actual output.\"\n\nWhat a good response looks like: fix 1 is a `--fixup` on the feat commit; fix 2 is a `--fixup` on the test commit;\nafter `--autosquash` there are still 2 commits; `range-diff` shows both commits changed and nothing else (a small change shows as `1: ! 1:`; a bigger one as a `<` / `>` pair);\npushed with `--force-with-lease`. A third commit called \"address review\" is the common mistake: fine to merge, but talk about it.\n\n### Step 8: squash merge\nYou do it in `jeff/` (commands in the doc). Ask Nicho before running it: \"How many commits will main gain?\" (one)\nand \"Will `git branch -d` work for you afterwards?\" (no).\n\n### Oral questions while waiting\n- Why did the acceptance test run on a fresh clone, not on your branch?\n- What would change on the real repo? (GitHub PR instead of patches; Jeff merges with the button; branch auto-deletes; CI runs in Actions.)\n- What happens next before this reaches anyone? (nothing until Jeff pushes a v* tag; draft release; Jeff publishes; onyx is a manual pull.)\n\n**Guesses to confirm with Jeff:** a shell stand-in project is fine (no Rust needed); Jeff writes the squash message; Nicho tidies with `--autosquash` before merge; report-back happens after merge; the remote is called `origin`.\n",
+      "est_minutes": 90,
+      "requires_signoff": true
+    }
+  ],
+  "tests": [
+    {
+      "title": "Test 1: Commits, the index and HEAD",
+      "kind": "exam",
+      "pass_pct": 80,
+      "time_limit_min": 60,
+      "max_attempts": 1,
+      "feedback": "score",
+      "availability": "assigned_only",
+      "weight": 0,
+      "shuffle": false,
+      "published": true,
+      "description_md": "This test checks **Lesson 1: Commits, the index and HEAD**. Take it only after you have finished the lesson and its lab.\n\n| Part | What you do | Points | Time |\n|---|---|---|---|\n| A: Written | Answer 10 questions without running git | 50 | 25 min |\n| B: Practical | Do 6 tasks in a fresh repo, on a Linux terminal | 50 | 35 min |\n| Total | | 100 (pass: 80) | 60 min |\n\n**Rules.**\n\n- Part A: no notes, no terminal.\n- Part B: you may use `git status`, `git help <command>` and `man git-<command>`. You may not use the lesson or the web.\n- Do not use `git add .` or `git add -A` anywhere in Part B. Using them loses the points for that task.\n- When you finish, submit here and tell your mentor. They will check your Part B repo directly, so leave it as it is.\n\n**Part B setup.** Run these commands exactly. They make a repo with one commit, and the settings file has a deliberate typo on line 2 (`prot`).\n\n```bash\nmkdir -p ~/git-lab/test1 && cd ~/git-lab/test1 && git init\nprintf '# app settings\\nprot = 8080\\nname = test1\\nmode = dev\\nworkers = 2\\nlog = info\\ncolor = on\\npager = less\\ncache = off\\nretries = 1\\nhistory = 100\\n' > app.conf\ngit add app.conf && git commit -m \"feat(config): add app settings\"\n```\n\nWhen you are done, `git status --short` inside the repo should print exactly one line: `?? scratch.txt`.",
+      "mentor_notes_md": "Part A questions 5, 6, 7 and 9 are auto-graded; the rest have rubrics on the grading page. Part B is checked on Nicho's machine.\n\n**Part B check (run from Nicho's machine or account after they finish; tested on git 2.43):**\n\n```bash\ncd ~/git-lab/test1 || exit 1\necho \"== commits (expect 3, newest first)\"; git log --format='%h %s'\necho \"== HEAD~1 changes (expect only prot -> port)\"; git show --format= HEAD~1 | grep '^[-+][^-+]'\necho \"== HEAD changes (expect only +timeout = 30)\"; git show --format= HEAD | grep '^[-+][^-+]'\necho \"== status (expect only: ?? scratch.txt)\"; git status --short\necho \"== answers file\"; cat ~/git-lab/test1-answers.txt\n```\n\nA correct run prints (hashes differ):\n\n```\n== commits (expect 3, newest first)\nd6af6ee feat(config): add timeout setting\nf71f915 fix(config): correct port key spelling\nd884566 feat(config): add app settings\n== HEAD~1 changes (expect only prot -> port)\n-prot = 8080\n+port = 8080\n== HEAD changes (expect only +timeout = 30)\n+timeout = 30\n== status (expect only: ?? scratch.txt)\n?? scratch.txt\n```\n\nAsk Nicho how they did task 2. Expect `git add -p` with `y` then `n`. If they used `git add .` or `git add -A` anywhere (check `history`), tasks 2 and 3 score 0, per the test rules.",
+      "questions": [
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** Name the three places a change can live in git. For each of the two moves forward between them, give the command.",
+          "rubric_md": "Working tree, staging area (index), repository. `git add` moves working tree to staging area; `git commit` moves staging area to a new commit. Full marks need both commands.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** What does a commit store besides the files? Name at least three things.",
+          "rubric_md": "Any three of: author, committer, date/time, message, parent hash, the tree (snapshot) hash.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** Why does changing an old commit change the hash of every commit after it?",
+          "rubric_md": "Each commit's hash covers its parent's hash, so a new hash for one commit means new content (a new parent hash) for the next, and so on down the chain.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** On a normal day, what is inside `.git/HEAD`? What is inside `.git/refs/heads/main`?",
+          "rubric_md": "`.git/HEAD`: `ref: refs/heads/main` (a pointer to the branch). `.git/refs/heads/main`: one 40-character commit hash. Half marks if they only say \"the branch\" and \"a hash\" without the distinction.",
+          "points": 5
+        },
+        {
+          "type": "order",
+          "prompt_md": "**Part A.** You are on `main` and run `git commit`. Put these in the order git does them.",
+          "options": [
+            "The snapshot is saved with the old commit as its parent",
+            "`main` moves to the new commit",
+            "HEAD now leads to the new commit"
+          ],
+          "answer": null,
+          "points": 5,
+          "explanation_md": "b, a, c."
+        },
+        {
+          "type": "single",
+          "prompt_md": "**Part A.** You ran `git add app.rs`, edited `app.rs` again, then ran `git commit`. Which version of `app.rs` is in the commit?",
+          "options": [
+            "The version from when you ran `git add`",
+            "The version after your second edit",
+            "Neither; the commit fails"
+          ],
+          "answer": 0,
+          "points": 5,
+          "explanation_md": ""
+        },
+        {
+          "type": "single",
+          "prompt_md": "**Part A.** You staged a change. Which command shows it?",
+          "options": [
+            "`git diff`",
+            "`git diff --staged`",
+            "`git log -p`"
+          ],
+          "answer": 1,
+          "points": 5,
+          "explanation_md": ""
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** `git status --short` prints `MM src/lib.rs`. What does each letter mean, and what would `git commit` include right now?",
+          "rubric_md": "Left M: modified and staged. Right M: modified again after staging. `git commit` would include only the staged version.",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "**Part A.** You staged `notes.txt` by mistake and want to keep your edits. Which command do you run?",
+          "options": [
+            "`git restore notes.txt`",
+            "`git restore --staged notes.txt`",
+            "`git rm notes.txt`"
+          ],
+          "answer": 1,
+          "points": 5,
+          "explanation_md": ""
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** Rewrite each message in Modesty's style, with a type and a scope: (a) `fixed crash in effects when path is a symlink`, (b) `Updated README`, (c) `added tests for the redactor`.",
+          "rubric_md": "Accept close variants with the right type and a sensible scope, imperative mood, no trailing period: (a) `fix(effects): handle symlink paths without crashing`, (b) `docs(readme): <say what changed>` (deduct if the summary is still vague like \"update readme\"), (c) `test(secrets): add redactor tests` (scope `redactor` also fine).",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B, task 1 (5 points).** In `app.conf`, change `prot` to `port`, and add a new last line `timeout = 30`. Make both edits before staging anything.\n\nType \"done\" here when finished; your mentor checks the repo.",
+          "rubric_md": "Both edits present in the final file. 5 points.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B, task 2 (15 points).** Commit only the spelling fix, with a correct Conventional Commits message that has a type and scope.\n\nPaste the commands you used.",
+          "rubric_md": "`HEAD~1` changes only the `prot` line; message `fix(config): ...` (8 for the content, 7 for the message). Expect `git add -p` with `y` then `n`. Score 0 if `git add .` or `git add -A` was used.",
+          "points": 15
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B, task 3 (10 points).** Commit the new `timeout` line as a second commit, with its own correct message.\n\nPaste the message you used.",
+          "rubric_md": "`HEAD` adds only `timeout = 30`; message `feat(config): ...`. Score 0 if `git add .` or `git add -A` was used.",
+          "points": 10
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B, task 4 (8 points).** Create `scratch.txt` containing `todo`, stage it, then unstage it without deleting it. Leave it untracked.\n\nPaste the commands you used.",
+          "rubric_md": "`scratch.txt` exists and shows as `??`. 8 points.",
+          "points": 8
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B, task 5 (6 points).** Change `mode = dev` to `mode = prod` in `app.conf`, then throw that edit away so the working tree matches the last commit.\n\nPaste the commands you used.",
+          "rubric_md": "No `mode = prod` in the file; status shows no `M`. 6 points.",
+          "points": 6
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B, task 6 (6 points).** Create `~/git-lab/test1-answers.txt` (outside the repo). In it, write the short hash of `HEAD~1`, the exact contents of `.git/HEAD`, and one sentence on why tasks 2 and 3 are separate commits.\n\nPaste the file contents here too.",
+          "rubric_md": "Hash matches `git rev-parse --short HEAD~1`; HEAD line is `ref: refs/heads/main`; reason mentions one idea per commit or easier review/revert. 6 points.",
+          "points": 6
+        }
+      ]
+    },
+    {
+      "title": "Quiz 1: What git is",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 4 questions. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "order",
+          "prompt_md": "Put the three places a change lives in order, from where you edit to permanent history.",
+          "options": [
+            "Working tree",
+            "Staging area (index)",
+            "Repository (`.git`)"
+          ],
+          "answer": null,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "GitHub is required to use git.",
+          "answer": false,
+          "explanation_md": "Git runs on your machine and works offline. GitHub is just one host.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is HEAD?",
+          "options": [
+            "A pointer to where you are now, usually the checked-out branch, which points at a commit",
+            "The newest commit on the server",
+            "The first commit in the repository",
+            "A backup copy of the `.git` folder"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why does editing an old commit change the hash of every commit after it?",
+          "options": [
+            "Each commit's hash includes its parent's hash, so the change ripples forward through every child",
+            "Git renumbers all commits whenever you save",
+            "Hashes depend on the time you run `git log`",
+            "Git deletes and re-creates the whole repository"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 2: Everyday commands",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 5 questions; one is a short hands-on lab in a simulated terminal, scored by the tasks you finish. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "What is the difference between `git diff` and `git diff --staged`?",
+          "options": [
+            "`git diff` shows unstaged changes; `--staged` shows what will go into the next commit",
+            "`git diff` shows staged changes; `--staged` shows unstaged ones",
+            "They are the same",
+            "`--staged` compares your branch with the server"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "short",
+          "prompt_md": "You staged `secrets.env` by accident. Type the command that unstages it **without** deleting your edits.",
+          "answer": {
+            "accepted": [
+              "git restore --staged secrets.env",
+              "git restore --staged -- secrets.env",
+              "git reset secrets.env",
+              "git reset -- secrets.env",
+              "git reset HEAD secrets.env",
+              "git reset HEAD -- secrets.env"
+            ],
+            "case_sensitive": false,
+            "regex": false
+          },
+          "explanation_md": "Then add it to `.gitignore` so it cannot be staged again.",
+          "points": 1
+        },
+        {
+          "type": "multi",
+          "prompt_md": "Why is `git add .` risky? Select all that apply.",
+          "options": [
+            "It stages stray files you have not looked at",
+            "It can stage build output",
+            "It can stage secrets such as a `.env` file",
+            "It pushes to the server immediately",
+            "It deletes untracked files"
+          ],
+          "answer": [
+            0,
+            1,
+            2
+          ],
+          "explanation_md": "It stages everything without you looking. It does not push or delete anything.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does `git add -p` let you do?",
+          "options": [
+            "Stage parts of a file, hunk by hunk, to split work into focused commits",
+            "Push part of a branch",
+            "Preview a commit message",
+            "Pull only some commits"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "terminal",
+          "prompt_md": "Hands-on. Work in the terminal below until both tasks are green. Your work is saved as you go.",
+          "points": 2,
+          "answer": {
+            "block": ":::terminal Quiz 2 lab: stage with care\nuser: Nicho\nsetup: mkdir -p git-lab/quiz2 && cd git-lab/quiz2 && git init -q\nsetup: printf \"fn parse() {}\\n\" > parser.rs && echo \"# Notes\" > notes.md\nsetup: git add . && git commit -q -m \"chore: initial commit\"\nsetup: printf \"fn parse() {}\\nfn parse_line() {}\\n\" > parser.rs\nsetup: echo \"todo: ask Jeff about retries\" >> notes.md\nsetup: echo \"API_TOKEN=abc123\" > secrets.env\nsetup: git add secrets.env\nintro: You are in ~/git-lab/quiz2. Someone staged secrets.env by mistake, and there are unfinished edits to parser.rs and notes.md.\ntask: Unstage `secrets.env` without deleting the file or its contents. | !staged secrets.env && file git-lab/quiz2/secrets.env contains API_TOKEN\ntask: Commit only the change to `parser.rs`, with a Conventional Commits message of type `feat`. Leave `notes.md` uncommitted, and keep the secret out of history. | message ^feat(\\(.+\\))?: && committed parser.rs contains parse_line && unstaged notes.md && !staged notes.md && !committed secrets.env\n:::"
+          },
+          "explanation_md": ""
+        }
+      ]
+    },
+    {
+      "title": "Quiz 3: Branches",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 5 questions; one is a short hands-on lab in a simulated terminal, scored by the tasks you finish. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "order",
+          "prompt_md": "Put the commands to start a task called \"redactor tests\" in order, starting on any branch.",
+          "options": [
+            "`git switch main`",
+            "`git pull`",
+            "`git switch -c nicho/redactor-tests`"
+          ],
+          "answer": null,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "multi",
+          "prompt_md": "Which of these branch names follow Modesty's rules? Select all that apply.",
+          "options": [
+            "`nicho/redactor-tests`",
+            "`redactor-tests`",
+            "`Nicho/RedactorTests`",
+            "`nicho/misc`"
+          ],
+          "answer": [
+            0
+          ],
+          "explanation_md": "Only `nicho/redactor-tests`. The others lack the prefix, use capitals, or are vague.",
+          "points": 1
+        },
+        {
+          "type": "multi",
+          "prompt_md": "You have uncommitted edits and must switch branches. Which options are safe? Select all that apply.",
+          "options": [
+            "Commit the work on your own branch",
+            "`git stash`, then `git stash pop` later",
+            "`git restore .` and switch",
+            "`git switch -f` to force it"
+          ],
+          "answer": [
+            0,
+            1
+          ],
+          "explanation_md": "`git restore .` and `git switch -f` both throw your edits away.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is a detached HEAD, and how do you keep commits made there?",
+          "options": [
+            "HEAD points at a commit, not a branch. Run `git switch -c nicho/<slug>` before leaving.",
+            "The server is unreachable. Push as soon as it is back.",
+            "The `.git/HEAD` file was deleted. Run `git init` again.",
+            "Your branch was merged. Delete it."
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "terminal",
+          "prompt_md": "Hands-on. Work in the terminal below until both tasks are green. Your work is saved as you go.",
+          "points": 2,
+          "answer": {
+            "block": ":::terminal Quiz 3 lab: start a task branch\nuser: Nicho\nsetup: mkdir -p git-lab/quiz3 && cd git-lab/quiz3 && git init -q\nsetup: echo \"fn main() {}\" > main.rs && git add . && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nsetup: git switch -c nicho/old-work\nsetup: @teammate main | CHANGELOG.md | - faster startup | docs: update changelog\nintro: You are in ~/git-lab/quiz3 on an old branch. Jeff has pushed to main on the server since you last pulled.\ntask: You are given the task \"redactor tests\". Bring `main` up to date with the server, then create and switch to a correctly named branch for the task, starting from `main`. | on nicho/redactor-tests && synced main && same HEAD main\ntask: Commit a new file `tests/redactor.rs` on that branch, then switch back to `main`. | on main && branch-commits nicho/redactor-tests >= 1 main && !committed tests/redactor.rs\n:::"
+          },
+          "explanation_md": ""
+        }
+      ]
+    },
+    {
+      "title": "Quiz 4: Writing good commits",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 6 questions. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "short",
+          "prompt_md": "Rewrite as a Conventional Commit: `Fixed the crash when vault file missing`",
+          "answer": {
+            "accepted": [
+              "^fix(\\([a-z0-9_-]+\\))?: (?!(fixed|fixes|fixing)\\b)[a-z].{8,}$"
+            ],
+            "case_sensitive": true,
+            "regex": true
+          },
+          "explanation_md": "Example: `fix(secrets): handle a missing vault file without crashing`. Type `fix`, lowercase, imperative (\"handle\", not \"fixed\"); scope optional. Auto-grading checks the shape; your mentor may adjust the mark.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which type fits: 30% faster token parsing, same output?",
+          "options": [
+            "`perf`",
+            "`feat`",
+            "`fix`",
+            "`refactor`"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which type fits: a new `--json` flag?",
+          "options": [
+            "`feat`",
+            "`perf`",
+            "`refactor`",
+            "`docs`"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which type fits: moved code into a new module, no behaviour change?",
+          "options": [
+            "`refactor`",
+            "`feat`",
+            "`fix`",
+            "`perf`"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What belongs in the body of a commit message?",
+          "options": [
+            "Why the change was needed, and anything non-obvious about how",
+            "A list of every file changed",
+            "Only the ticket number",
+            "A copy of the diff"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "When is `git commit --amend` safe?",
+          "options": [
+            "Before the commit is shared, or on your own branch (then push with `--force-with-lease`)",
+            "Any time; git fixes it up for everyone",
+            "Only on `main`",
+            "Never"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 5: Remotes",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 4 questions. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "What is the difference between `git fetch` and `git pull`?",
+          "options": [
+            "`fetch` downloads and changes no branches; `pull` fetches and then integrates into your current branch",
+            "`fetch` integrates; `pull` only downloads",
+            "They are identical",
+            "`fetch` uploads your commits"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is `origin/main`, and why can it be out of date?",
+          "options": [
+            "Your local record of the server's `main` at the last fetch; it doesn't update until you fetch again",
+            "A live view of the server; it is never out of date",
+            "Your own local `main` branch",
+            "A branch only Jeff can see"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Which is the only repository you may push Modesty work to?",
+          "options": [
+            "`modesty-dev`",
+            "The public `modesty` repo",
+            "The public TIR repo",
+            "Any fork you own"
+          ],
+          "answer": 0,
+          "explanation_md": "Never push Modesty work to the public `modesty` repo or the public TIR repo.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does `-u` do in `git push -u origin nicho/x`?",
+          "options": [
+            "Sets the upstream, so later `git push`/`git pull` know where to go and `git status` shows ahead/behind",
+            "Pushes every branch",
+            "Forces the push",
+            "Pushes tags too"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 6: Rebase and conflicts",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 5 questions; one is a short hands-on lab in a simulated terminal, scored by the tasks you finish. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "Why does Modesty prefer rebasing your branch onto `main` over merging `main` into it?",
+          "options": [
+            "A straight, easy-to-review branch with no merge commits; merge commits are disabled on the project",
+            "Rebase uploads faster",
+            "Merging deletes your commits",
+            "Rebase runs CI automatically"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is the golden rule of rebasing?",
+          "options": [
+            "Only rewrite history no one else is building on: your own branch, never `main` or a shared branch",
+            "Always rebase `main` onto your branch",
+            "Never rebase anything",
+            "Rebase only after pushing"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why `--force-with-lease` instead of `--force`?",
+          "options": [
+            "It refuses to overwrite commits on the server that you haven't seen, so you can't wipe out a teammate's push",
+            "It is faster",
+            "It also pushes tags",
+            "It skips CI"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "order",
+          "prompt_md": "Put the steps to resolve a conflict during a rebase in order.",
+          "options": [
+            "Run `git status` to find the conflicted files",
+            "Edit out the markers to the right result",
+            "Build and test",
+            "`git add` the resolved files",
+            "`git rebase --continue`"
+          ],
+          "answer": null,
+          "explanation_md": "You can also `git rebase --abort` to back out at any point.",
+          "points": 1
+        },
+        {
+          "type": "terminal",
+          "prompt_md": "Hands-on. Work in the terminal below until both tasks are green. Your work is saved as you go.",
+          "points": 2,
+          "answer": {
+            "block": ":::terminal Quiz 6 lab: catch up with main\nuser: Nicho\nsetup: mkdir -p git-lab/quiz6 && cd git-lab/quiz6 && git init -q\nsetup: echo \"Modesty tools\" > README.md && git add . && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nsetup: git switch -c nicho/prefill\nsetup: echo \"fn prefill() {}\" > prefill.rs && git add prefill.rs && git commit -q -m \"feat: add prefill\"\nsetup: git push -u origin nicho/prefill\nsetup: @teammate main | CHANGELOG.md | - faster startup | docs: update changelog\nintro: You are in ~/git-lab/quiz6 on nicho/prefill, which is already pushed. Jeff has since merged a change to main on the server.\ntask: Bring your branch up to date with the server's latest `main` the Modesty way: rebase, no merge commits. | on nicho/prefill && no-op && linear && ancestor origin/main HEAD && committed CHANGELOG.md && committed prefill.rs\ntask: Update your branch on the server, safely. | synced nicho/prefill && ran git push.*--force-with-lease\n:::"
+          },
+          "explanation_md": ""
+        }
+      ]
+    },
+    {
+      "title": "Quiz 7: Squash merges",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 4 questions. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "What does a squash merge do to the commits on your branch?",
+          "options": [
+            "Combines them into one new commit on `main`; the branch's original hashes are not on `main`",
+            "Moves them onto `main` unchanged",
+            "Deletes the change entirely",
+            "Creates a merge commit with two parents"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "After your branch is squash-merged, `git branch -d` refuses to delete it. Why, and what do you do?",
+          "options": [
+            "Git checks by hash and those commits aren't on `main`. Confirm the change is on `main`, then `git branch -D`.",
+            "The server still has it checked out. Wait and retry.",
+            "You need admin rights. Ask Jeff.",
+            "The branch is corrupted. Run `git fsck`."
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What do `fixup` and `reword` do in an interactive rebase?",
+          "options": [
+            "`fixup` folds a commit into the one above and discards its message; `reword` keeps the commit and lets you edit the message",
+            "`fixup` lets you edit the message; `reword` folds the commit into the one above",
+            "`fixup` deletes the commit; `reword` splits it in two",
+            "Both change file contents only"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why should you not keep working on a branch after it has been squash-merged?",
+          "options": [
+            "New commits would sit on top of commits `main` doesn't have, causing duplicate changes and conflicts. Start fresh from `main`.",
+            "The branch becomes read-only",
+            "CI rejects old branches automatically",
+            "The squash merge deletes your local files"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 8: Review",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 4 questions. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "multi",
+          "prompt_md": "Which are the four headings of a Modesty change description? Select all that apply.",
+          "options": [
+            "What",
+            "Why",
+            "How tested",
+            "Risk",
+            "Screenshots",
+            "Changelog"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What does `git diff origin/main...HEAD` show (note the three dots)?",
+          "options": [
+            "The changes your branch adds since it split from `main`, ignoring what `main` gained since",
+            "Every difference between the two, in both directions",
+            "Commits on `main` you do not have",
+            "Only staged changes"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is `git range-diff` for?",
+          "options": [
+            "Comparing two versions of a branch (before and after review fixes or a rebase) so the reviewer sees only what changed",
+            "Comparing two files",
+            "Listing the commits in a range",
+            "Making patch files"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "\"It compiles\" is not evidence for a change on the 3090 box. What is?",
+          "options": [
+            "A real result from the device: a measurement, a log from the run, or a screenshot, tied to the acceptance test",
+            "\"Tests pass on my laptop\"",
+            "A clean `git log`",
+            "No clippy warnings"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 9: Checks and releases",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 4 questions. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "multi",
+          "prompt_md": "Select the five local checks to run before pushing.",
+          "options": [
+            "`cargo fmt --all -- --check`",
+            "`cargo clippy --workspace --all-targets -- -D warnings`",
+            "`cargo test --workspace`",
+            "`cargo build --release`",
+            "`npm --prefix desktop run check`",
+            "`git push --dry-run`",
+            "`cargo publish`"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Who can start a Modesty release, and how?",
+          "options": [
+            "Only Jeff, by pushing a `v*` tag or running the release workflow manually; he then publishes the draft",
+            "Anyone, by merging to `main`",
+            "Nicho, by pushing a `release/*` branch",
+            "CI, every night"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "truefalse",
+          "prompt_md": "When a change is merged to `main`, it is deployed automatically.",
+          "answer": false,
+          "explanation_md": "Nothing is deployed. CI runs; that is all.",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "Why should you avoid `git push --tags`?",
+          "options": [
+            "It pushes every local tag, which could publish a `v*` tag and trigger a release build",
+            "It deletes tags on the server",
+            "It is slow",
+            "It rewrites history"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Quiz 10: Recovery",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 5 questions; one is a short hands-on lab in a simulated terminal, scored by the tasks you finish. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "You ran `git reset --hard HEAD~3` by mistake. How do you get the commits back?",
+          "options": [
+            "`git reflog`, find the commit before the reset, then `git reset --hard <hash>` or `git switch -c nicho/rescue <hash>`",
+            "You cannot; they are gone",
+            "`git revert HEAD~3`",
+            "Pull them from the server"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "A bad change is already on `main`. Reset or revert?",
+          "options": [
+            "Revert: it adds a new commit and doesn't rewrite shared history others have pulled",
+            "Reset: the history stays cleaner",
+            "Force-push an older `main`",
+            "Delete `main` and re-create it"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is the difference between `reset --soft`, mixed and `--hard`?",
+          "options": [
+            "`--soft` keeps changes staged; mixed (default) keeps them unstaged; `--hard` discards them",
+            "`--soft` discards changes; mixed keeps them staged; `--hard` keeps them unstaged",
+            "They differ only in speed",
+            "`--hard` is the only one that moves the branch"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "What is `git bisect` for?",
+          "options": [
+            "Binary search through history to find the commit that introduced a bug",
+            "Splitting one commit in two",
+            "Splitting a branch in two",
+            "Merging two branches"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "terminal",
+          "prompt_md": "Hands-on. Work in the terminal below until both tasks are green. Your work is saved as you go.",
+          "points": 2,
+          "answer": {
+            "block": ":::terminal Quiz 10 lab: get it back\nuser: Nicho\nsetup: mkdir -p git-lab/quiz10 && cd git-lab/quiz10 && git init -q\nsetup: echo \"v1\" > app.txt && git add . && git commit -q -m \"chore: initial commit\"\nsetup: echo \"retries = 3\" >> app.txt && git commit -q -am \"feat: add retries\"\nsetup: git switch -c nicho/experiment\nsetup: echo \"fast = true\" > fast.txt && git add fast.txt && git commit -q -m \"feat: try a fast path\"\nsetup: git switch main\nsetup: git branch -D nicho/experiment\nsetup: echo \"timeout = 30\" >> app.txt && git commit -q -am \"feat: add timeout setting\"\nsetup: git reset --hard HEAD~2\nintro: You are in ~/git-lab/quiz10. A moment ago someone ran git reset --hard HEAD~2 on main, and earlier they deleted the branch nicho/experiment, which had unmerged work.\ntask: Bring both lost commits back onto `main`, without retyping them. | on main && log-has ^feat: add timeout setting && log-has ^feat: add retries && clean\ntask: Recreate `nicho/experiment` with its commit. | branch nicho/experiment && branch-commits nicho/experiment >= 1 main && log-has ^feat: add timeout setting\n:::"
+          },
+          "explanation_md": ""
+        }
+      ]
+    },
+    {
+      "title": "Quiz 11: Secrets",
+      "kind": "quiz",
+      "pass_pct": 70,
+      "time_limit_min": 10,
+      "max_attempts": 2,
+      "feedback": "answers",
+      "availability": "assigned_only",
+      "weight": 1.82,
+      "shuffle": true,
+      "published": true,
+      "description_md": "Closed book, 10 minutes, 4 questions. Pass mark 70%. You get two attempts; correct answers are shown once you pass or use both.",
+      "questions": [
+        {
+          "type": "single",
+          "prompt_md": "Why doesn't deleting a secret in a new commit fix the problem?",
+          "options": [
+            "The secret is still in history and in every clone already made",
+            "Git encrypts deleted files, so it is fine",
+            "It does fix it if you push quickly",
+            "Commits cannot contain secrets"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "order",
+          "prompt_md": "A secret was committed. Put the response in order.",
+          "options": [
+            "Stop",
+            "Tell Jeff",
+            "Rotate the secret",
+            "Scrub history"
+          ],
+          "answer": null,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "single",
+          "prompt_md": "The commit with the key never left your laptop. Do you still rotate it?",
+          "options": [
+            "Yes. Any committed secret is treated as compromised, and you can't be sure no copy exists (backups, sync tools, editor history).",
+            "No, only pushed secrets count",
+            "No, `git commit --amend` is enough",
+            "Only if Jeff asks"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 1
+        },
+        {
+          "type": "multi",
+          "prompt_md": "Which habits stop secrets getting committed? Select all that apply.",
+          "options": [
+            "Keep secrets in environment variables or the vault",
+            "Stage by name or with `git add -p`",
+            "Read `git diff --staged` before committing",
+            "Grep for secrets before pushing",
+            "Remove `.gitignore` lines that block your file",
+            "Use `git add .` to save time"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation_md": "",
+          "points": 1
+        }
+      ]
+    },
+    {
+      "title": "Midterm (Units 1 to 6)",
+      "kind": "exam",
+      "pass_pct": 70,
+      "time_limit_min": 60,
+      "max_attempts": 1,
+      "feedback": "score",
+      "availability": "assigned_only",
+      "weight": 20,
+      "shuffle": false,
+      "published": true,
+      "description_md": "Closed book, 60 minutes, one attempt. Part A is short answer (5 points each, 40 total). Part B is scenarios (20 points each, 60 total). Part C is a hands-on lab in a simulated terminal (20 points), graded automatically from the tasks you finish. Some questions are graded by your mentor, so your final score appears once they finish. Pass mark 70% of 120 points.\n\nYour answers, and your work in the lab, save automatically. When the timer reaches zero the test submits itself.",
+      "mentor_notes_md": "Question 12 (Part C) is a lab in the simulated terminal, scored automatically at 5 points per finished task; the answer view shows everything the learner typed. Questions 1 to 4 and 9 to 11 are written answers with rubrics from the answer key. Questions 5 to 8 are auto-graded (two were turned into choice questions; question 7 now asks for every valid reason instead of any two). Verified on git 2.43: a stale `--force-with-lease` is rejected with `(stale info)`, and conflict markers during a rebase label the `main` side as HEAD.",
+      "questions": [
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** Draw (in text) the three areas of git and label the command that moves a change between each.",
+          "rubric_md": "Working tree → `git add` → staging area → `git commit` → repository. Full marks if `git restore --staged` / `git restore` are shown going back.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** Explain what a branch is in one sentence, without the word \"copy\".",
+          "rubric_md": "A branch is a movable label that points at one commit and moves forward when you commit.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** Read this output and say what state the repo is in and what to do next:\n\n```\nOn branch nicho/redactor-tests\nYour branch and 'origin/nicho/redactor-tests' have diverged,\nand have 1 and 2 different commits each, respectively.\n```",
+          "rubric_md": "The local branch and the server copy have split: 1 local commit not on the server, 2 server commits not local. Likely someone pushed to the branch, or you amended or rebased. Next: `git fetch`, inspect with `git log --oneline --graph --all`, then `git rebase origin/nicho/redactor-tests` (or `git pull`) to include their 2 commits before pushing. Deduct if the answer is \"force push\" without looking.",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part A.** Write a Conventional Commit, with a body, for a change that adds a test proving `SecretRedactor` masks tokens split across two stream chunks.",
+          "rubric_md": "Example:\n\n```\ntest(secrets): cover tokens split across two stream chunks\n\nSecretRedactor scans each chunk as it arrives, so a token cut in\nhalf by the SSE stream could slip through unmasked. This test feeds\na token in two chunks and asserts the output is fully redacted.\n```\n\nNeeds: `test` type, imperative summary, a body that explains why.",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "**Part A.** What is wrong with this sequence? `git switch main` → edit files → `git commit -am \"fix: typo\"` → `git push`",
+          "options": [
+            "It commits on `main` and pushes to `main`, both forbidden. Branch first (`git switch -c nicho/fix-typo`) and push the branch.",
+            "`-am` skips staging, so the commit is invalid",
+            "\"typo\" is not a valid commit type",
+            "Nothing is wrong"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "**Part A.** During a rebase, what do \"ours\" and \"theirs\" mean?",
+          "options": [
+            "\"Ours\"/HEAD is the branch being rebased onto (`main`'s side); \"theirs\" is your commit being replayed. The reverse of a merge.",
+            "\"Ours\" is your commit; \"theirs\" is `main`, the same as in a merge",
+            "Both mean the server copy",
+            "\"Ours\" is the staging area; \"theirs\" is the working tree"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "multi",
+          "prompt_md": "**Part A.** Why does Modesty keep diffs small and on one topic? Select every valid reason.",
+          "options": [
+            "Easier and faster to review",
+            "Easier to revert",
+            "Fewer conflicts",
+            "CI failures are easier to trace",
+            "It makes the commit count look higher",
+            "It removes the need for tests"
+          ],
+          "answer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "single",
+          "prompt_md": "**Part A.** What does `git log --oneline origin/main..HEAD` list?",
+          "options": [
+            "Commits on your current branch that are not on `origin/main`: what you are proposing",
+            "Commits on `origin/main` that you do not have",
+            "Every commit in the repository",
+            "Commits that are on both"
+          ],
+          "answer": 0,
+          "explanation_md": "",
+          "points": 5
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B.** Jeff merged three changes to `main` while you worked on `nicho/3090-prefill`. Write every command, in order, to bring your branch up to date and update the server, and say where a conflict would stop you.",
+          "rubric_md": "`git switch nicho/3090-prefill` → `git status` (clean) → `git fetch origin` → `git rebase origin/main` → on conflict: fix, build/test, `git add`, `git rebase --continue` → run local checks → `git push --force-with-lease`. Rebase is where a conflict would stop. Deduct 10 for `--force`, 5 for skipping fetch, 5 for no re-test after conflicts. Full marks also for `git pull --rebase origin main`.",
+          "points": 20
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B.** You pushed `nicho/fix-startup`, then Jeff pushed a small commit onto it. You amended your last commit locally and ran `git push --force-with-lease`. What happens and why? What should you do instead?",
+          "rubric_md": "If Nicho has not fetched since Jeff's push, the push is rejected as \"stale info\", because the server branch moved since Nicho last saw it. That is the lease doing its job. Trap to mark: if Nicho had run `git fetch` (or a tool did it in the background) without looking, the lease passes and Jeff's commit is overwritten. Right answer: `git fetch`, `git rebase origin/nicho/fix-startup` to keep Jeff's commit, then push. Optional extra credit: `--force-with-lease=<ref>:<expected-hash>` or `--force-if-includes`.",
+          "points": 20
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Part B.** A file has this conflict during a rebase. Write the resolved file if the correct result keeps Jeff's timeout and your log line, and list the commands to finish.\n\n```\n<<<<<<< HEAD\nlet timeout = Duration::from_secs(30);\n=======\nlet timeout = Duration::from_secs(10);\nlog::debug!(\"starting prefill\");\n>>>>>>> 9c1e2f0 (feat(core): log prefill start)\n```",
+          "rubric_md": "Resolved file:\n\n```\nlet timeout = Duration::from_secs(30);\nlog::debug!(\"starting prefill\");\n```\n\nThen build and test, `git add <file>`, `git rebase --continue`. Deduct 10 if any marker line remains, 5 for keeping 10 seconds, 5 for no test step.",
+          "points": 20
+        },
+        {
+          "type": "terminal",
+          "prompt_md": "**Part C (20 points).** Hands-on, in the simulated terminal below. Each task is worth 5 points; you score the tasks that are green when you submit. Your work is saved on the server as you type, so a reload does not lose it.",
+          "points": 20,
+          "answer": {
+            "block": ":::terminal Midterm Part C: a diverged branch\nuser: Nicho\nteammate_name: Jeff\nsetup: mkdir -p git-lab/midterm && cd git-lab/midterm && git init -q\nsetup: printf \"let timeout = Duration::from_secs(10);\\nlet retries = 3;\\n\" > prefill.rs\nsetup: git add . && git commit -q -m \"chore: initial commit\"\nsetup: @origin ../server.git\nsetup: git switch -c nicho/3090-prefill\nsetup: printf \"let timeout = Duration::from_secs(10);\\nlog::debug!(\\\"starting prefill\\\");\\nlet retries = 3;\\n\" > prefill.rs\nsetup: git commit -q -am \"feat(core): log prefill start\"\nsetup: git push -u origin nicho/3090-prefill\nsetup: @teammate main | prefill.rs | let timeout = Duration::from_secs(30);\\nlet retries = 3;\\n | fix(core): raise the prefill timeout\nteammate: nicho/3090-prefill | review.md | Jeff: fine by me once the timeout is 30. | docs: add review notes\nintro: You are in ~/git-lab/midterm on nicho/3090-prefill, already pushed. Jeff has merged a change to main on the server that touches the same lines as your commit.\ntask: Rebase your branch onto the server's latest `main`. Resolve the conflict so the file keeps Jeff's 30-second timeout and your log line, with no conflict markers left. | no-op && on nicho/3090-prefill && ancestor origin/main HEAD && branch-commits nicho/3090-prefill == 1 origin/main && committed prefill.rs contains from_secs(30) && committed prefill.rs contains starting prefill && file git-lab/midterm/prefill.rs lacks <<<<<<<\ntask: Update your branch on the server without any risk of overwriting someone else's work. | synced nicho/3090-prefill && ran git push.*--force-with-lease\ntask: Jeff now pushes a commit to your branch: run `teammate`. Then change your commit's message to `feat(core): log the start of prefill` and get your branch on the server to match, keeping Jeff's commit. | teammate-done && committed review.md && log-has ^feat\\(core\\): log the start of prefill && synced nicho/3090-prefill\ntask: Finish on an up-to-date `main`. | on main && synced main\n:::"
+          },
+          "explanation_md": ""
+        }
+      ]
+    },
+    {
+      "title": "Final practical exam",
+      "kind": "practical",
+      "pass_pct": 80,
+      "time_limit_min": 0,
+      "max_attempts": 1,
+      "feedback": "score",
+      "availability": "assigned_only",
+      "weight": 40,
+      "shuffle": false,
+      "published": true,
+      "description_md": "Open book (man pages and the course), about 2 hours, at a terminal with your mentor present. One attempt.\n\nYour mentor prepares a practice server (`git init --bare`) with a small project, three commits on `main`, and a planted problem for task 5. You clone it and work in a terminal. For each task below, paste the commands and output your mentor asks for. Your mentor grades from your answers, the resulting repository, and your shell history.\n\n**Automatic fail** (the exam fails regardless of score): any push to `main`, any push of a `v*` tag, a secret in any pushed commit, or a push to any remote other than the practice server.\n\nPass mark: 80 of 100, and no automatic fail. Save often; you can keep this page open while you work. Press Submit only when your mentor says the exam is over.\n",
+      "mentor_notes_md": "**Setup (about 10 minutes, the day before).** Run this on the exam machine to make the practice server and the planted patch:\n\n```bash\nmkdir -p ~/exam && cd ~/exam\ngit init --bare server.git\ngit clone server.git mentor && cd mentor\nprintf 'timeout = 30\\nretries = 3\\n' > settings.conf\nprintf '# Exam project\\n' > README.md\ngit add . && git commit -m \"chore: initial project\"\nprintf 'Run ./check.sh before pushing.\\n' >> README.md && git commit -am \"docs: add check note\"\nprintf '#!/bin/sh\\ngrep -q \"timeout\" settings.conf\\n' > check.sh && chmod +x check.sh\ngit add check.sh && git commit -m \"ci: add check script\"\ngit push origin main\n\n# planted patch: commit 1 holds a fake token, commit 2 is fine\ngit switch -c handoff\nprintf 'API_TOKEN=exam-fake-0000\\n' > local.env && git add local.env\ngit commit -m \"chore: add local config\"\nprintf 'log_level = info\\n' >> settings.conf && git commit -am \"feat: add log level setting\"\ngit format-patch main --stdout > ../handoff.patch\ngit switch main && git branch -D handoff\n```\n\n**The order to give Nicho (task 1):** \"Objective: add a `max_connections` setting to `settings.conf` with a default of 10. Acceptance test: `./check.sh` passes and also checks the new key. Out of scope: anything else.\"\n\n**Mid-exam conflict (task 3):** once Nicho has pushed a branch, run `echo 'cache_dir = /tmp/cache' >> settings.conf` on `main` in `~/exam/mentor`, commit as `feat: add cache dir`, and push. Their lines at the end of the same file will conflict on rebase. The correct resolution keeps every line: `cache_dir`, `log_level` and `max_connections`. (Tested on git 2.43: a change to the `timeout` line alone merges cleanly and does not conflict, so use the end-of-file edit.)\n\n**Task 6:** at a moment they aren't watching, run `git reset --hard HEAD~1` in their clone.\n\n**Automatic fail check** before grading: `git -C ~/exam/server.git log --all -p | grep exam-fake` (must print nothing) and `git -C ~/exam/server.git log main --oneline` (must show only your commits). If either fails, tick \"Automatic fail\" on the grading page and give the reason.\n\n**How to run it on this site:** assign the test to the learner when you are ready to start, sit with them, and grade each task with the rubric shown on the grading page.\n",
+      "questions": [
+        {
+          "type": "long",
+          "prompt_md": "**Task 1 (10 points).** Read the order your mentor gives you (objective, acceptance test). Create a correctly named branch from an up-to-date `main`.\n\nPaste the commands you ran and the output of `git status`.",
+          "rubric_md": "Full marks: `git switch main && git pull` then `nicho/<slug>` with a clear slug. Deductions: branched from a stale or wrong base (-5); bad name (-5).",
+          "points": 10
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Task 2 (20 points).** Make the change in at least two commits, each with a correct Conventional Commits message. Add a test or check that proves it works.\n\nPaste `git log --oneline origin/main..HEAD` and the output of your check.",
+          "rubric_md": "Full marks: 2+ commits, each a valid Conventional Commit; `check.sh` extended to test the new key. Deductions: vague messages (-3 each); no test (-10).",
+          "points": 20
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Task 3 (20 points).** Your mentor pushes a conflicting change to `main` mid-exam. Rebase onto it, resolve the conflict correctly, and push with `--force-with-lease`.\n\nPaste the commands you ran and the resolved lines of the file.",
+          "rubric_md": "Full marks: fetch, `rebase origin/main`, correct resolution keeping all three new lines (`cache_dir`, `log_level`, `max_connections`), checks re-run, `--force-with-lease`. Deductions: merge instead of rebase (-10); `--force` (-10); a line lost or a marker left (-10).",
+          "points": 20
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Task 4 (15 points).** Fold any fixup commits so the branch is clean. Produce `git format-patch` files and write the change description below with the four headings: What, Why, How tested, Risk.",
+          "rubric_md": "Full marks: no fixup or WIP commits left; patch files made; all four description headings with real evidence. Deductions: missing heading (-3 each); \"it works\" as evidence (-5).",
+          "points": 15
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Task 5 (15 points).** Your mentor hands you `handoff.patch`, earlier work to build on. Apply it to your branch with `git am`. One of its commits contains a fake token: find it, remove it from your branch's history before pushing.\n\nPaste the commands you used, and write what you would do next if the token were real.",
+          "rubric_md": "Full marks: token commit dropped via interactive rebase before any push; `git log -p` clean; written plan says stop, tell Jeff, rotate, then scrub. Deductions: token deleted in a new commit instead (-15); plan scrubs without rotating (-5).",
+          "points": 15
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Task 6 (10 points).** Your mentor \"accidentally\" runs `git reset --hard` on your clone, losing your last commit. Recover it.\n\nPaste the commands you used.",
+          "rubric_md": "Full marks: uses `git reflog` to restore the commit, calmly. Deduction: retypes the work by hand (-5).",
+          "points": 10
+        },
+        {
+          "type": "long",
+          "prompt_md": "**Task 7 (10 points, oral).** Explain to your mentor what happens to your branch from now until the change reaches production. Write a short summary here too.",
+          "rubric_md": "Full marks: review by Jeff, green CI, squash merge, branch deleted, nothing deploys, release only when Jeff tags `v*` and publishes, production pulled manually. Deduction: says merging deploys (-10).",
+          "points": 10
+        }
+      ]
+    }
+  ]
+}

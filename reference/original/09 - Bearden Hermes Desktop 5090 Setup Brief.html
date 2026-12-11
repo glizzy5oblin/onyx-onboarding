@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bearden Hermes Desktop To 5090 Setup Brief</title>
+  <style>
+    :root {
+      --bg: #f7f7f3;
+      --paper: #ffffff;
+      --ink: #202124;
+      --muted: #5e6572;
+      --line: #d9ddd3;
+      --accent: #0f766e;
+      --accent-dark: #0b5f59;
+      --blue: #1f5f99;
+      --gold: #996f1f;
+      --danger: #9f2d2d;
+      --ok-bg: #e8f4ef;
+      --warn-bg: #fff4d8;
+      --bad-bg: #fae5e5;
+      --code-bg: #172026;
+      --code-ink: #eef6f3;
+      --radius: 8px;
+      --shadow: 0 8px 30px rgba(31, 41, 55, 0.08);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    a { color: var(--blue); }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--line);
+      background: rgba(247, 247, 243, 0.95);
+      backdrop-filter: blur(8px);
+    }
+
+    .nav {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    .nav strong { color: var(--accent-dark); }
+
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      margin-left: 12px;
+    }
+
+    .nav a:hover { color: var(--accent-dark); }
+
+    header {
+      background: linear-gradient(135deg, #123c40 0%, #0f766e 58%, #d8a84e 100%);
+      color: #fff;
+    }
+
+    .hero {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 50px 22px 34px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      max-width: 900px;
+      font-size: clamp(32px, 5vw, 56px);
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      max-width: 860px;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 19px;
+    }
+
+    .meta-grid {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .meta {
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      min-width: 0;
+    }
+
+    .meta span {
+      display: block;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    .meta b {
+      display: block;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 22px 56px;
+    }
+
+    section {
+      margin: 18px 0;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      color: #182324;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    p { margin: 10px 0; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+    }
+
+    .callout {
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      background: var(--ok-bg);
+    }
+
+    .callout.warn {
+      border-left-color: var(--gold);
+      background: var(--warn-bg);
+    }
+
+    .callout.bad {
+      border-left-color: var(--danger);
+      background: var(--bad-bg);
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .status {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: #fbfcfa;
+    }
+
+    .status strong {
+      display: block;
+      color: var(--accent-dark);
+      overflow-wrap: anywhere;
+    }
+
+    .status span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+
+    caption {
+      text-align: left;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #eef2eb;
+      color: #24312f;
+    }
+
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      background: #edf1ec;
+      padding: 2px 5px;
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 12px 0;
+      padding: 14px;
+      overflow-x: auto;
+      border-radius: var(--radius);
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+      margin-top: 14px;
+    }
+
+    .node {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: #fbfcfa;
+      min-height: 118px;
+    }
+
+    .node b {
+      display: block;
+      color: var(--accent-dark);
+    }
+
+    .node small {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    label.check {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px;
+      background: #fbfcfa;
+      font-size: 14px;
+    }
+
+    input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      background: #fbfcfa;
+      margin: 10px 0;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .meta-grid,
+      .summary,
+      .status-row,
+      .flow,
+      .checklist,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .nav {
+        align-items: flex-start;
+      }
+
+      .nav div:last-child {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .nav a { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <nav class="nav" aria-label="Page navigation">
+      <div><strong>Hermes Desktop Setup</strong></div>
+      <div>
+        <a href="#state">State</a>
+        <a href="#nicho">Nicho Event</a>
+        <a href="#backend">5090 Setup</a>
+        <a href="#workstations">Staff PCs</a>
+        <a href="#tuning">Tuning</a>
+        <a href="#handoff">Handoff</a>
+      </div>
+    </nav>
+  </div>
+
+  <header>
+    <div class="hero">
+      <div class="eyebrow">Internal setup packet - token intentionally omitted</div>
+      <h1>Bearden Hermes Desktop To 5090 Setup Brief</h1>
+      <p class="lead">A send-ready brief for Charles, Susan, and setup agents: what the Nicho connection event taught us, how to start the 5090 remote gateway, how to connect Hermes Desktop, and what vLLM/Hermes tuning to keep.</p>
+      <div class="meta-grid" role="list" aria-label="Artifact metadata">
+        <div class="meta" role="listitem"><span>Generated</span><b>2026-06-05</b></div>
+        <div class="meta" role="listitem"><span>Recipients</span><b>charles@beardenfirm.com<br>susan@beardenfirm.com</b></div>
+        <div class="meta" role="listitem"><span>Remote URL</span><b>http://100.111.117.39:9119</b></div>
+        <div class="meta" role="listitem"><span>Status</span><b>Send-ready; no token included</b></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="summary" class="summary" aria-labelledby="summary-title">
+      <article>
+        <h2 id="summary-title">Plain-English Summary</h2>
+        <p>This packet explains the Nicho Hermes Desktop connection event and gives setup agents enough detail to put Hermes Desktop on Charles and Susan's PCs, connect those Desktop apps to the Hermes backend on the 5090, verify vLLM, and apply the minimum safe Hermes tuning.</p>
+        <p>The short version: Hermes Desktop Remote Gateway mode talks to the dashboard backend on <code>9119</code>. It does not use the local API server on <code>8642</code> or the webhook listener on <code>8644</code>.</p>
+      </article>
+      <aside class="callout warn">
+        <h2>Security Rule</h2>
+        <p>Do not send the dashboard session token in this HTML, in an email body, or in a public ticket. Create it on the 5090, store it in the 5090 Hermes <code>.env</code>, and deliver it through a separate secure channel to the setup agent.</p>
+      </aside>
+    </section>
+
+    <section id="state" aria-labelledby="state-title">
+      <h2 id="state-title">Current Verified State</h2>
+      <p>Verified from the 5090 on 2026-06-05.</p>
+      <div class="status-row">
+        <div class="status"><strong>vLLM live on :8001</strong><span>Model <code>qwen3.6-27b-gptq</code>, root <code>groxaxo/Qwen3.6-27B-GPTQ-Pro-4bit</code>, max context <code>96000</code>.</span></div>
+        <div class="status"><strong>Hermes API healthy</strong><span><code>127.0.0.1:8642/health</code> returned HTTP 200. This is local-only API, not the remote Desktop URL.</span></div>
+        <div class="status"><strong>Dashboard 9119 not running</strong><span><code>100.111.117.39:9119</code> was not reachable at check time. Start it before staff Desktop setup.</span></div>
+      </div>
+      <table>
+        <caption>Setup-relevant component map</caption>
+        <thead><tr><th>Component</th><th>Current state</th><th>Meaning for setup agents</th></tr></thead>
+        <tbody>
+          <tr><td>5090 Tailscale address</td><td><code>100.111.117.39</code></td><td>Use <code>http://100.111.117.39:9119</code> as the Remote URL after the dashboard is started.</td></tr>
+          <tr><td>vLLM</td><td><code>:8001</code>, <code>qwen3.6-27b-gptq</code>, <code>max_model_len=96000</code></td><td>Model server is alive. Do not retune it unless metrics show queueing or failures.</td></tr>
+          <tr><td>vLLM queue</td><td><code>0 running / 0 waiting</code> at check time</td><td>Good starting point for setup and smoke tests.</td></tr>
+          <tr><td>Hermes local API</td><td><code>127.0.0.1:8642</code></td><td>Healthy, but staff PCs should not point Desktop here.</td></tr>
+          <tr><td>Webhook listener</td><td><code>:8644</code></td><td>Not the Desktop Remote Gateway endpoint.</td></tr>
+          <tr><td>Desktop build on 5090</td><td><code>C:\Users\User\AppData\Local\hermes\hermes-agent\apps\desktop\release\win-unpacked\Hermes.exe</code></td><td>Known local app path; copy/package through approved deployment channel.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="nicho" aria-labelledby="nicho-title">
+      <h2 id="nicho-title">Nicho Event Recap</h2>
+      <p>Nicho's Desktop app could reach the 5090 over Tailscale, but it could not fully connect until the correct dashboard service was running in the correct mode.</p>
+      <div class="flow" aria-label="Connection path">
+        <div class="node"><b>Staff Desktop</b><small>Charles/Susan Hermes Desktop app</small></div>
+        <div class="node"><b>Tailscale</b><small>Private route to 5090</small></div>
+        <div class="node"><b>Dashboard :9119</b><small>Remote Gateway plus WebSockets</small></div>
+        <div class="node"><b>Hermes API :8642</b><small>Local backend control path</small></div>
+        <div class="node"><b>vLLM :8001</b><small>OpenAI-compatible model server</small></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h3>What worked</h3>
+          <p>Starting the dashboard on the 5090 Tailscale IP with <code>--insecure</code> and <code>--tui</code>.</p>
+          <pre><code>hermes dashboard --host 100.111.117.39 --port 9119 --no-open --insecure --skip-build --tui</code></pre>
+        </div>
+        <div>
+          <h3>What fooled us</h3>
+          <p>A browser page loading was not enough. Desktop also needed the WebSocket routes <code>/api/ws</code> and <code>/api/pty</code>, which require <code>--tui</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="backend" aria-labelledby="backend-title">
+      <h2 id="backend-title">Backend Setup On The 5090</h2>
+      <h3>1. Confirm vLLM</h3>
+      <pre><code>curl.exe -sS -m 5 http://100.111.117.39:8001/v1/models
+curl.exe -sS -m 5 http://100.111.117.39:8001/metrics | Select-String 'vllm:num_requests_running|vllm:num_requests_waiting'</code></pre>
+      <p>Expected: <code>/v1/models</code> includes <code>qwen3.6-27b-gptq</code>, and queue metrics are low or idle.</p>
+
+      <h3>2. Pin a stable dashboard token</h3>
+      <p>This replaces any old dashboard token entry in the Windows Hermes <code>.env</code> and adds <code>HERMES_DASHBOARD_TUI=1</code>.</p>
+      <pre><code>$envFile = Join-Path $env:LOCALAPPDATA 'hermes\.env'
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$token = [Convert]::ToBase64String($bytes)
+
+$existing = @()
+if (Test-Path $envFile) {
+  $existing = Get-Content $envFile | Where-Object {
+    $_ -notmatch '^HERMES_DASHBOARD_SESSION_TOKEN=' -and
+    $_ -notmatch '^HERMES_DASHBOARD_TUI='
+  }
+}
+
+$existing + "HERMES_DASHBOARD_SESSION_TOKEN=$token" + 'HERMES_DASHBOARD_TUI=1' |
+  Set-Content -Path $envFile -Encoding UTF8
+
+$env:HERMES_DASHBOARD_SESSION_TOKEN = $token
+$env:HERMES_DASHBOARD_TUI = '1'
+
+Write-Host "Dashboard token created. Deliver this through a secure channel only:"
+Write-Host $token</code></pre>
+      <p>Run this once before onboarding both PCs. If Charles and Susan are already connected later, rerunning this step creates a new token and the Desktop apps must be updated.</p>
+
+      <h3>3. Start the dashboard remote gateway</h3>
+      <pre><code>$hermes = Join-Path $env:LOCALAPPDATA 'hermes\hermes-agent\venv\Scripts\hermes.exe'
+Start-Process -FilePath $hermes -ArgumentList @(
+  'dashboard',
+  '--host','100.111.117.39',
+  '--port','9119',
+  '--no-open',
+  '--insecure',
+  '--skip-build',
+  '--tui'
+) -WindowStyle Hidden</code></pre>
+      <div class="callout"><strong>Bind narrowly.</strong> Use <code>--host 100.111.117.39</code>, not <code>0.0.0.0</code>, unless exposure has been reviewed.</div>
+
+      <h3>4. Verify the dashboard</h3>
+      <pre><code>$token = (Select-String -Path "$env:LOCALAPPDATA\hermes\.env" -Pattern '^HERMES_DASHBOARD_SESSION_TOKEN=').Line -replace '^HERMES_DASHBOARD_SESSION_TOKEN=',''
+curl.exe -sS -m 5 -H "X-Hermes-Session-Token: $token" http://100.111.117.39:9119/api/status
+curl.exe -sS -m 5 http://100.111.117.39:9119/ | Select-String '__HERMES_DASHBOARD_EMBEDDED_CHAT__=true'
+netstat -ano | Select-String ':9119'</code></pre>
+      <h3>5. Optional persistence after the manual run works</h3>
+      <p>After the visible/manual dashboard run has been proven, register a user logon task so <code>9119</code> comes back after a reboot.</p>
+      <pre><code>$hermes = Join-Path $env:LOCALAPPDATA 'hermes\hermes-agent\venv\Scripts\hermes.exe'
+$args = 'dashboard --host 100.111.117.39 --port 9119 --no-open --insecure --skip-build --tui'
+$action = New-ScheduledTaskAction -Execute $hermes -Argument $args
+$trigger = New-ScheduledTaskTrigger -AtLogOn
+Register-ScheduledTask -TaskName 'HermesDesktopRemoteDashboard9119' -Action $action -Trigger $trigger -Description 'Hermes Desktop remote gateway for Bearden staff PCs' -Force</code></pre>
+    </section>
+
+    <section id="workstations" aria-labelledby="workstations-title">
+      <h2 id="workstations-title">Charles And Susan PC Setup</h2>
+      <h3>1. Confirm Tailscale and ports</h3>
+      <pre><code>&amp; 'C:\Program Files\Tailscale\tailscale.exe' status
+Test-NetConnection 100.111.117.39 -Port 9119
+Test-NetConnection 100.111.117.39 -Port 8001
+curl.exe -sS -m 5 http://100.111.117.39:8001/v1/models</code></pre>
+      <p>If G3 Tailscale ACLs are already applied, the staff PC should be tagged <code>tag:staff</code> and the 5090 should be tagged <code>tag:infra</code>.</p>
+
+      <h3>2. Install or launch Hermes Desktop</h3>
+      <p>The official Hermes Desktop app is published by Nous Research. Download the signed Windows installer directly from the Nous asset host (download page: <a href="https://hermes-agent.nousresearch.com/desktop">hermes-agent.nousresearch.com/desktop</a>). Current build is <code>v0.15.2</code> for Windows 10/11.</p>
+      <pre><code>https://hermes-assets.nousresearch.com/Hermes-Setup.exe</code></pre>
+      <div class="callout"><strong>Verify before running.</strong> No public SHA256 is posted, so the Authenticode signature is the integrity check. Confirm it reports <code>Valid</code> and is signed by <code>CN=Nous Research Inc.</code> before executing the installer.</div>
+      <pre><code>$dest = "$env:USERPROFILE\Downloads\Hermes-Setup.exe"
+Invoke-WebRequest 'https://hermes-assets.nousresearch.com/Hermes-Setup.exe' -OutFile $dest -UseBasicParsing
+$sig = Get-AuthenticodeSignature $dest
+$sig.Status                          # expect: Valid
+$sig.SignerCertificate.Subject       # expect: CN=Nous Research Inc., O=Nous Research Inc., ...
+Start-Process $dest -ArgumentList '/S' -Wait   # silent per-user install</code></pre>
+      <p>On first launch the app installs the Hermes Agent runtime into <code>%LOCALAPPDATA%\hermes</code>, so it is a self-contained install. If the rollout owner instead supplies an unpacked build, copy the whole <code>win-unpacked</code> folder, not only <code>Hermes.exe</code>, because Electron/native dependencies live beside the executable.</p>
+
+      <h3>3. Set Remote Gateway in the UI</h3>
+      <div class="checklist">
+        <label class="check"><input type="checkbox">Open Settings.</label>
+        <label class="check"><input type="checkbox">Open Gateway Connection.</label>
+        <label class="check"><input type="checkbox">Select Remote gateway.</label>
+        <label class="check"><input type="checkbox">Remote URL: <code>http://100.111.117.39:9119</code>.</label>
+        <label class="check"><input type="checkbox">Session token: paste the stable token created on the 5090.</label>
+        <label class="check"><input type="checkbox">Click Test remote.</label>
+        <label class="check"><input type="checkbox">Click Save and reconnect.</label>
+        <label class="check"><input type="checkbox">Start a small test chat.</label>
+      </div>
+      <div class="callout bad"><strong>Do not use these as the Remote URL:</strong> <code>127.0.0.1:8642</code>, <code>100.111.117.39:8642</code>, or <code>100.111.117.39:8644</code>.</div>
+
+      <details>
+        <summary>Optional environment-variable override</summary>
+        <p>Use this only for temporary troubleshooting. The UI is preferred because it stores the token encrypted.</p>
+        <pre><code>$env:HERMES_DESKTOP_REMOTE_URL = 'http://100.111.117.39:9119'
+$env:HERMES_DESKTOP_REMOTE_TOKEN = Read-Host 'Paste stable dashboard token'
+$desktop = Join-Path $env:LOCALAPPDATA 'hermes\hermes-agent\apps\desktop\release\win-unpacked\Hermes.exe'
+Start-Process $desktop</code></pre>
+        <p>If Desktop shows an <code>env override</code> badge and settings are disabled, clear persistent user overrides and reopen Desktop.</p>
+        <pre><code>[Environment]::SetEnvironmentVariable('HERMES_DESKTOP_REMOTE_URL', $null, 'User')
+[Environment]::SetEnvironmentVariable('HERMES_DESKTOP_REMOTE_TOKEN', $null, 'User')</code></pre>
+      </details>
+    </section>
+
+    <section id="tuning" aria-labelledby="tuning-title">
+      <h2 id="tuning-title">Hermes And vLLM Tuning To Keep</h2>
+      <div class="two-col">
+        <article>
+          <h3>Hermes model config</h3>
+          <pre><code>model:
+  provider: custom
+  base_url: http://127.0.0.1:8001/v1
+  default: qwen3.6-27b-gptq
+  context_length: 96000
+  extra_body:
+    chat_template_kwargs:
+      enable_thinking: false</code></pre>
+        </article>
+        <article>
+          <h3>vLLM launcher shape</h3>
+          <pre><code>model: groxaxo/Qwen3.6-27B-GPTQ-Pro-4bit
+served name: qwen3.6-27b-gptq
+port: 8001
+max model length: 96000
+max sequences: 2
+max batched tokens: 8192
+gpu memory utilization: 0.92
+kv cache dtype: fp8_e4m3
+prefix caching: enabled
+chunked prefill: enabled
+thinking: disabled</code></pre>
+        </article>
+      </div>
+      <ol>
+        <li>Keep vLLM at 96k context and <code>max-num-seqs 2</code> for the first two staff Desktop seats.</li>
+        <li>Keep <code>enable_thinking: false</code> on both Hermes config and vLLM chat template kwargs for faster accounting-workflow replies.</li>
+        <li>Pin <code>HERMES_DASHBOARD_SESSION_TOKEN</code> so dashboard restarts do not break both staff PCs.</li>
+        <li>Keep <code>HERMES_DASHBOARD_TUI=1</code> or use <code>--tui</code> every time.</li>
+        <li>Monitor <code>vllm:num_requests_running</code> and <code>vllm:num_requests_waiting</code> before increasing concurrency.</li>
+        <li>Do not add speculative decoding flags unless the installed vLLM build is revalidated.</li>
+      </ol>
+    </section>
+
+    <section id="troubleshooting" aria-labelledby="troubleshooting-title">
+      <h2 id="troubleshooting-title">Troubleshooting Matrix</h2>
+      <table>
+        <caption>First checks by symptom</caption>
+        <thead><tr><th>Symptom</th><th>Most likely cause</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>Tailscale ping works but Desktop cannot connect</td><td><code>9119</code> dashboard not running</td><td>Start dashboard with <code>--host 100.111.117.39 --port 9119 --insecure --tui</code>.</td></tr>
+          <tr><td>Browser dashboard loads but Desktop chat stays dead</td><td>Dashboard started without <code>--tui</code></td><td>Restart with <code>--tui</code> or <code>HERMES_DASHBOARD_TUI=1</code>.</td></tr>
+          <tr><td>Test remote fails with 401</td><td>Token mismatch or OAuth gate</td><td>Confirm <code>HERMES_DASHBOARD_SESSION_TOKEN</code> and <code>--insecure</code>.</td></tr>
+          <tr><td>Test remote passes but Save and reconnect fails</td><td>WebSocket route disabled, stale token, or cached Desktop state</td><td>Restart dashboard with <code>--tui</code>, paste stable token, fully quit Desktop, retry.</td></tr>
+          <tr><td>vLLM endpoint fails</td><td>Model server down or ACL blocks staff machine</td><td>Recover vLLM or correct Tailscale tags/ACLs.</td></tr>
+          <tr><td>Settings show env override</td><td>Environment variables are forcing remote config</td><td>Clear <code>HERMES_DESKTOP_REMOTE_URL</code> and <code>HERMES_DESKTOP_REMOTE_TOKEN</code>, then reopen Desktop.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="handoff" aria-labelledby="handoff-title">
+      <h2 id="handoff-title">Agent Handoff</h2>
+      <ul>
+        <li><strong>Current state:</strong> vLLM is live on <code>8001</code>; local Hermes API is healthy on <code>8642</code>; dashboard remote gateway <code>9119</code> was not running at verification time.</li>
+        <li><strong>Important files:</strong> <code>AAR_HERMES_DESKTOP_REMOTE_GATEWAY_2026-06-03.md</code>, <code>C:\Users\User\AppData\Local\hermes\config.yaml</code>, <code>C:\Users\User\AppData\Local\hermes\.env</code>, <code>C:\Users\User\AppData\Local\hermes\hermes-agent\apps\desktop\release\win-unpacked\Hermes.exe</code>.</li>
+        <li><strong>Constraints:</strong> Do not email tokens. Do not expose <code>--insecure</code> dashboard mode outside Tailscale. Do not point staff Desktop at <code>8642</code> or <code>8644</code>.</li>
+        <li><strong>Open questions:</strong> Whether Charles and Susan already have Tailscale tags and the final Desktop deployment package on their PCs.</li>
+        <li><strong>Recommended next action:</strong> Start the 5090 dashboard on <code>100.111.117.39:9119</code> with pinned token and <code>--tui</code>, then walk each PC through Remote gateway, Test remote, and Save and reconnect.</li>
+      </ul>
+      <div class="callout warn"><strong>Email note:</strong> This HTML is safe to send as the setup brief. The dashboard token is not included and should be sent separately only to the setup agent configuring each PC.</div>
+    </section>
+
+    <p class="footer">Internal Bearden/Hermes setup artifact. Keep with the Markdown source file for future agents.</p>
+  </main>
+</body>
+</html>
